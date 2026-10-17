@@ -346,6 +346,13 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
   <div class="mode" id="pat-mode"></div>
 </section>
 
+<!-- 影子偵探 -->
+<section id="shadow-ui" class="panel card" hidden>
+  <p class="say" id="shadow-say"></p>
+  <div class="choices" id="shadow-choices"></div>
+  <div class="dots" id="shadow-dots"></div>
+</section>
+
 <!-- 通用彈出視窗 -->
 <div id="modal" class="overlay" hidden>
   <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="m-title">
@@ -514,6 +521,7 @@ const KID_PROG = (age = '7-8') => ({
   memory: { best: 0, reverseBest: 0, soundBest: 0 },        // 記得最長幾個
   pattern: { level: START_PATTERN[age] || 1, best: START_PATTERN[age] || 1 },
   gonogo: { best: 0, rounds: 0 },                           // 最好的正確率（%）
+  shadow: { best: 0, rounds: 0, avgRotations: 0 },          // 8 題裡答對幾題、平均轉動次數
   island: { owned: [] },                                    // 用貝殼買的裝飾
   daily: { date: '', done: [], seconds: 0, bonus: false },
 });
@@ -583,7 +591,7 @@ const GAMES = [
   { id: 'memory', icon: '🐾', name: '記憶小島', place: '動物廣場', skill: '記憶力', plan: 'free', ready: true, at: [0, 0.9] },
   { id: 'pattern', icon: '🏭', name: '規律工廠', place: '沙灘工廠', skill: '找規律', plan: 'free', ready: true, at: [4.2, 0.2] },
   { id: 'gonogo', icon: '🚦', name: '紅綠燈小貓', place: '紅綠燈路口', skill: '專注（先停一下）', plan: 'free', ready: true, at: [-2.3, 1.9] },
-  { id: 'shadow', icon: '🔦', name: '影子偵探', place: '燈塔', skill: '換角度思考', plan: 'free', ready: false, at: [-4.6, -2.0] },
+  { id: 'shadow', icon: '🔦', name: '影子偵探', place: '燈塔', skill: '換角度思考', plan: 'free', ready: true, at: [-4.6, -2.0] },
   { id: 'build', icon: '🧊', name: '方塊建築師', place: '木工坊', skill: '空間推理', plan: 'plus', freeStages: 1, ready: false, at: [1.5, -2.7] },
   { id: 'scale', icon: '⚖️', name: '天平小島', place: '貝殼市集', skill: '數感', plan: 'plus', freeStages: 1, ready: false, at: [4.3, 2.7] },
 ];
@@ -963,7 +971,7 @@ const Hub = {
     ['#ff6b6b', '#3a8fff', '#ffd23f'].forEach((c, i) => mesh(boxGeo(0.18), mat(c), fx - 0.8 + i * 0.36, fy + 0.27, fz + 0.75, S));
     this.chimney = new THREE.Vector3(fx + 0.5, fy + 1.65, fz - 0.25);
     this.anchors.pattern = new THREE.Vector3(fx, fy + 1.9, fz);
-    // 燈塔（影子偵探，即將推出）
+    // 燈塔（影子偵探）
     const [lx, lz] = at('shadow'), lh = makeLighthouse(); lh.position.set(lx, this.topAt(lx, lz), lz); S.add(lh);
     this.anchors.shadow = new THREE.Vector3(lx, this.topAt(lx, lz) + 3.2, lz);
     // 木工坊（方塊建築師，即將推出）
@@ -1795,8 +1803,154 @@ const GoNoGo = {
   },
 };
 
+// ───────────── 場景六：影子偵探（手電筒照積木，從正面／側面／上面的影子剪影選出正確的）─────────────
+// 練「換角度思考」（空間推理）：可以拖曳轉動積木，從不同角度比較，再選出跟影子一樣的那個。
+// 影子是用積木的座標直接算出來的（正面＝看 x,y；側面＝看 z,y；上面＝看 x,z），不是真的算光影。
+// 9～10 歲：積木會先被轉過，而且只能小角度轉動鏡頭，逼孩子多想一下，不能直接轉到正面對著看。
+function genShadowCells(n) {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const cells = [[0, 0, 0]];
+    const has = (c) => cells.some((x) => x[0] === c[0] && x[1] === c[1] && x[2] === c[2]);
+    let ok = true;
+    while (cells.length < n) {
+      const base = pick(cells), dirs = shuffle([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]);
+      let added = false;
+      for (const d of dirs) {
+        const nc = [base[0] + d[0], base[1] + d[1], base[2] + d[2]];
+        if (nc[0] < -1 || nc[0] > 1 || nc[1] < 0 || nc[1] > 2 || nc[2] < -1 || nc[2] > 1 || has(nc)) continue;
+        cells.push(nc); added = true; break;
+      }
+      if (!added) { ok = false; break; }
+    }
+    if (ok) return cells;
+  }
+  return [[0, 0, 0], [1, 0, 0], [0, 1, 0]];
+}
+function rotateCellsY(cells, k) { let c = cells; for (let i = 0; i < k; i++) c = c.map(([x, y, z]) => [z, y, -x]); return c; }
+function projectShadow(cells, view) {
+  const set = new Set();
+  for (const [x, y, z] of cells) {
+    const [col, row] = view === 'front' ? [x + 1, 2 - y] : view === 'side' ? [z + 1, 2 - y] : [x + 1, z + 1];
+    set.add(col + ',' + row);
+  }
+  return set;
+}
+const setEq = (a, b) => a.size === b.size && [...a].every((v) => b.has(v));
+function mutateShadow(correct) {
+  for (let t = 0; t < 30; t++) {
+    const m = new Set(correct), k = randInt(0, 2) + ',' + randInt(0, 2);
+    if (m.has(k)) m.delete(k); else m.add(k);
+    if (m.size > 0 && !setEq(m, correct)) return m;
+  }
+  return new Set(correct);
+}
+function shadowOptions(correct) {
+  const opts = [correct];
+  for (let tries = 0; tries < 40 && opts.length < 3; tries++) {
+    const m = mutateShadow(correct);
+    if (!opts.some((o) => setEq(o, m))) opts.push(m);
+  }
+  while (opts.length < 3) opts.push(mutateShadow(correct));
+  return shuffle(opts);
+}
+function silhouetteSVG(set) {
+  const cell = 22, gap = 3, n = 3, size = n * cell;
+  let rects = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const on = set.has(c + ',' + r);
+    rects += `<rect x="${c * cell + gap / 2}" y="${r * cell + gap / 2}" width="${cell - gap}" height="${cell - gap}" rx="4" fill="${on ? '#1d2b44' : 'none'}" stroke="${on ? 'none' : 'rgba(29,43,68,.18)'}" stroke-width="2"/>`;
+  }
+  return `<svg viewBox="0 0 ${size} ${size}" width="72" height="72" aria-hidden="true">${rects}</svg>`;
+}
+const SHADOW_VIEW_NAME = { front: '正面', side: '側面', top: '上面' };
+const SHADOW_N = { '5-6': [3, 4], '7-8': [4, 5], '9-10': [5, 6] };
+const Shadow = {
+  scene: new THREE.Scene(), blocks: [], total: 8, q: 0, results: [], rotations: 0, busy: false,
+  init() {
+    const S = this.scene;
+    S.background = new THREE.Color('#12324a');
+    addLights(S, '#dfeeff');
+    mesh(boxGeo(2.4, 0.3, 2.4), mat('#2e4f66'), 0, -0.6, 0, S);
+    this.group = new THREE.Group(); S.add(this.group);
+    $('shadow-choices').addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (!b) return; this.choose(+b.dataset.o, b); });
+    controls.addEventListener('start', () => { if (App.mode === 'shadow') this.rotations++; });
+  },
+  buildObject(cells) {
+    if (this.blocks.length) { for (const m of this.blocks) this.group.remove(m); }
+    const palette = ['#ff9a5c', '#ffd23f', '#7ad1ff', '#8a5cff', '#6cd97a', '#ff7aa8'];
+    this.blocks = cells.map(([x, y, z], i) => mesh(boxGeo(0.9), mat(palette[i % palette.length]), x, y, z, this.group));
+  },
+  enter() {
+    $('b-home').hidden = false; $('shadow-ui').hidden = false;
+    App.setTitle('🔦 影子偵探', '');
+    controls.enabled = true;
+    this.prevCam = { min: controls.minDistance, max: controls.maxDistance, minP: controls.minPolarAngle, maxP: controls.maxPolarAngle };
+    controls.minDistance = 5; controls.maxDistance = 11; controls.minPolarAngle = 0.2; controls.maxPolarAngle = 1.45;
+    camera.position.set(0.8, 2.6, 7.6); controls.target.set(0, 1, 0); controls.update();
+    this.age = (Save.kid() || {}).age || '7-8';
+    Voice.say('拖一拖畫面轉一轉，找出正確的影子！');
+    this.start();
+  },
+  exit() {
+    $('shadow-ui').hidden = true;
+    controls.enabled = false;
+    controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
+    if (this.prevCam) Object.assign(controls, { minDistance: this.prevCam.min, maxDistance: this.prevCam.max, minPolarAngle: this.prevCam.minP, maxPolarAngle: this.prevCam.maxP });
+  },
+  start() {
+    this.q = 0; this.results = []; this.total = 8; this.rotations = 0;
+    this.ask();
+  },
+  ask() {
+    this.busy = false; this.qid = (this.qid || 0) + 1;
+    const [lo, hi] = SHADOW_N[this.age] || SHADOW_N['7-8'];
+    const rotK = this.age === '9-10' ? randInt(1, 3) : 0;
+    this.cells = rotateCellsY(genShadowCells(randInt(lo, hi)), rotK);
+    this.buildObject(this.cells);
+    this.view = this.age === '5-6' ? 'front' : pick(['front', 'side', 'top']);
+    const correct = projectShadow(this.cells, this.view);
+    this.correctSet = correct;
+    this.opts = shadowOptions(correct);
+    $('shadow-say').innerHTML = `從<b>${SHADOW_VIEW_NAME[this.view]}</b>看，影子是哪一個？<small>第 ${this.q + 1} 題 / ${this.total}</small>`;
+    $('shadow-choices').innerHTML = this.opts.map((o, k) => `<button class="choice" data-o="${k}" aria-label="影子選項 ${k + 1}">${silhouetteSVG(o)}</button>`).join('');
+    this.renderDots();
+    if (this.age === '9-10') { controls.minAzimuthAngle = -0.7; controls.maxAzimuthAngle = 0.7; }
+    else { controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity; }
+  },
+  renderDots() { $('shadow-dots').innerHTML = Array.from({ length: this.total || 8 }, (_, k) => `<i class="${this.results[k] === true ? 'ok' : this.results[k] === false ? 'miss' : k === this.q ? 'now' : ''}"></i>`).join(''); },
+  choose(k, btn) {
+    if (this.busy) return;
+    this.busy = true;
+    const ok = setEq(this.opts[k], this.correctSet);
+    this.results[this.q] = ok;
+    btn.classList.add(ok ? 'yes' : 'no');
+    Sound.play(ok ? 'ok' : 'oops');
+    if (!ok) { const ci = this.opts.findIndex((o) => setEq(o, this.correctSet)), cb = $('shadow-choices').children[ci]; if (cb) cb.classList.add('yes'); }
+    $('shadow-say').innerHTML = ok ? '答對了！👍' : '再看看，轉一轉比較看看！';
+    this.renderDots();
+    const id = this.qid;
+    setTimeout(() => { if (this.qid !== id || App.mode !== 'shadow') return; this.q++; if (this.q >= this.total) this.end(); else this.ask(); }, ok ? 1000 : 1800);
+  },
+  end() {
+    const ok = this.results.filter(Boolean).length, stars = ok >= 7 ? 3 : ok >= 5 ? 2 : 1;
+    const sd = Save.d.shadow;
+    sd.best = Math.max(sd.best || 0, ok);
+    sd.rounds = (sd.rounds || 0) + 1;
+    sd.avgRotations = sd.avgRotations ? Math.round((sd.avgRotations * (sd.rounds - 1) + this.rotations) / sd.rounds) : this.rotations;
+    Save.put();
+    const earned = App.reward('shadow', stars);
+    Sound.play('win');
+    App.modal('🔦', `答對 ${ok} / ${this.total}！`, `${App.starsHtml(stars)}<p>這次轉了 <b class="num">${this.rotations}</b> 次來比較角度</p><p>🐚 +${earned}</p>`, [
+      { label: '再玩一次', cls: 'primary', fn: () => this.start() },
+      { label: '回小島', fn: () => App.go('hub') },
+    ]);
+    Voice.say(`答對了 ${ok} 題！`);
+  },
+  update(dt, t) { /* 積木保持靜止，讓孩子自己轉動比較 */ },
+};
+
 // ───────────── App：切換場景、獎勵、每日任務、家長專區 ─────────────
-const SCENES = { hub: Hub, code: Code, memory: Memory, pattern: Pattern, gonogo: GoNoGo };
+const SCENES = { hub: Hub, code: Code, memory: Memory, pattern: Pattern, gonogo: GoNoGo, shadow: Shadow };
 const READY = GAMES.filter((g) => g.ready).map((g) => g.id);
 const App = {
   mode: 'hub', started: false,
@@ -2199,7 +2353,7 @@ function frame(now) {
   last = now;
   const S = SCENES[App.mode];
   S.update(dt, t);
-  if (App.mode === 'hub') controls.update();
+  if (controls.enabled) controls.update();
   // 只計算真的在玩遊戲的時間
   if (App.started && App.mode !== 'hub' && !document.hidden) {
     Save.d.daily.seconds += dt; saveT += dt; App.streak += dt; App.idle = 0;
@@ -2229,7 +2383,7 @@ addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) Save.put(); });
 
 resize();
-Hub.init(); Code.init(); Memory.init(); Pattern.init(); GoNoGo.init(); Parent.init();
+Hub.init(); Code.init(); Memory.init(); Pattern.init(); GoNoGo.init(); Shadow.init(); Parent.init();
 App.go('hub');
 // 開始：第一次先跑家長導覽，之後直接選「誰要玩」
 $('start-btn').onclick = () => {
