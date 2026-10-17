@@ -1,0 +1,2122 @@
+<title>瓶中小島</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Silkscreen&display=swap">
+<style>
+/* 版面：全螢幕的 3D 展示櫃。瓶子是主角，介面縮成浮在底部的霧面玻璃操作列，像博物館展品旁的說明牌 */
+:root {
+  --room: #0d0b10;                      /* 夜裡的房間 */
+  --panel: rgba(16, 18, 26, 0.74);      /* 霧面玻璃 */
+  --line: rgba(238, 246, 255, 0.16);
+  --foam: #eef6ff;                      /* 浪花白：文字 */
+  --muted: #9aa4b8;
+  --amber: #ffcf7a;                     /* 燈塔的光：強調 */
+  --coral: #ff7a5c;                     /* 主要按鈕 */
+  --heart: #ff7a9a;
+  --paper: #f6f1e4;
+  --ink: #0c1630;
+  --f-pixel: "DotGothic16", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  --f-latin: "Silkscreen", "DotGothic16", ui-monospace, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--room); color: var(--foam); font-family: var(--f-pixel); touch-action: none; user-select: none; -webkit-user-select: none; }
+#gl { position: fixed; left: 0; top: 0; display: block; cursor: grab; }
+body.pixel #gl { image-rendering: pixelated; image-rendering: crisp-edges; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+kbd { font-family: var(--f-latin); font-size: 0.78em; background: var(--foam); color: var(--ink); padding: 0 0.35em; border-radius: 3px; }
+
+.glass { background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+
+/* 上方：展品名牌 */
+#status { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 10px; padding: 5px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; pointer-events: none; }
+#status .brand { font-family: var(--f-latin); font-size: 10px; letter-spacing: 0.22em; color: var(--amber); }
+#toasts { position: fixed; left: 50%; transform: translateX(-50%); top: calc(52px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(92vw, 520px); pointer-events: none; z-index: 12; }
+.toast { padding: 5px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; text-align: center; transition: opacity 0.5s; }
+.toast.out { opacity: 0; }
+
+/* 滑鼠移到東西上時的小標籤 */
+#tag { position: fixed; transform: translate(-50%, -100%); padding: 3px 10px; border-radius: 8px; font-size: 13px; white-space: nowrap; pointer-events: none; z-index: 11; }
+#tag small { color: var(--muted); margin-left: 6px; }
+
+/* 下方：操作列 */
+#bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 2px; padding: 6px; border-radius: 16px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; z-index: 10; }
+#bar::-webkit-scrollbar { display: none; }
+#bar button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 54px; padding: 7px 4px 5px; background: none; border: 0; border-radius: 11px; font-size: 11px; color: var(--foam); }
+#bar button .ic { font-size: 19px; line-height: 1; }
+#bar button:hover { background: rgba(238, 246, 255, 0.08); }
+#bar button.on { background: rgba(255, 207, 122, 0.16); color: var(--amber); }
+#bar .sep { flex: none; width: 1px; margin: 8px 3px; background: var(--line); }
+
+#steer-hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); padding: 6px 14px; border-radius: 10px; font-size: 13px; white-space: nowrap; z-index: 9; }
+
+/* 開始畫面 */
+#start { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: radial-gradient(ellipse at center, rgba(13, 11, 16, 0.15), rgba(13, 11, 16, 0.72)); padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+#start[hidden] { display: none; }
+.start-card { width: min(420px, 100%); padding: 24px 26px 20px; border-radius: 18px; text-align: center; }
+.eyebrow { margin: 0; font-family: var(--f-latin); font-size: 10px; letter-spacing: 0.26em; color: var(--muted); }
+#start h1 { margin: 6px 0 8px; font-size: clamp(38px, 10vw, 54px); font-weight: normal; letter-spacing: 0.1em; color: var(--amber); text-shadow: 0 0 24px rgba(255, 207, 122, 0.35); }
+.lede { margin: 0 0 14px; font-size: 15px; line-height: 1.7; text-wrap: balance; }
+.keys { list-style: none; padding: 0; margin: 0 0 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 13px; text-align: left; color: var(--muted); }
+#start-msg { margin: 10px 0 0; color: var(--muted); font-size: 13px; min-height: 1.4em; }
+.btn-main { margin-top: 12px; padding: 10px 30px; font-size: 17px; border: 0; border-radius: 12px; background: var(--coral); color: var(--ink); box-shadow: 0 4px 0 #a8442e; }
+.btn-main:active { transform: translateY(2px); box-shadow: 0 2px 0 #a8442e; }
+.note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+
+/* 對話框 */
+#dialog { position: fixed; inset: 0; display: grid; place-items: center; z-index: 24; background: rgba(6, 8, 14, 0.5); padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+#dialog[hidden] { display: none; }
+#dialog .box { width: min(440px, 100%); padding: 18px 20px 16px; border-radius: 16px; text-align: center; }
+#dialog-icon { font-size: 36px; }
+#dialog-title { margin: 4px 0 10px; font-size: 20px; color: var(--amber); text-wrap: balance; }
+#dialog-text { font-size: 15px; line-height: 1.75; text-align: left; }
+#dialog-text p { margin: 0 0 6px; }
+#dialog-text small { color: var(--muted); }
+
+/* 聊天：頭像沿用像素小島的 3D 烘焙像素圖 */
+#chat { position: fixed; inset: auto 0 0 0; z-index: 25; display: flex; justify-content: center; pointer-events: none; padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+#chat[hidden] { display: none; }
+.chat-box { pointer-events: auto; width: min(460px, 100%); max-height: min(70vh, 540px); display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; }
+.chat-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--line); }
+#chat-face { width: 80px; height: 60px; image-rendering: pixelated; background: #3f7a35; border-radius: 8px; flex: none; }
+.chat-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#chat-name { font-weight: normal; font-size: 18px; color: var(--amber); }
+#chat-bond { font-size: 13px; color: var(--heart); letter-spacing: 0.1em; }
+#chat-bond .dim { opacity: 0.3; }
+#chat-bond small { color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+#chat-close { background: none; border: 0; font-size: 18px; width: 36px; height: 36px; border-radius: 8px; }
+#chat-log { flex: 1; min-height: 120px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; user-select: text; -webkit-user-select: text; }
+.msg { max-width: 86%; padding: 6px 11px; border-radius: 12px; line-height: 1.65; font-size: 15px; overflow-wrap: anywhere; }
+.msg.me { align-self: flex-end; background: var(--amber); color: var(--ink); border-bottom-right-radius: 4px; }
+.msg.pet { align-self: flex-start; background: rgba(238, 246, 255, 0.1); border-bottom-left-radius: 4px; }
+.msg.sys { align-self: center; color: var(--muted); font-size: 13px; background: none; }
+.msg.typing::after { content: '⋯'; animation: dots 1s steps(3) infinite; }
+@keyframes dots { 50% { opacity: 0.3; } }
+#chat-care { margin: 0 12px 8px; padding: 8px 10px; border-radius: 10px; font-size: 14px; line-height: 1.6; background: rgba(255, 122, 92, 0.16); border: 1px solid var(--coral); user-select: text; -webkit-user-select: text; }
+#chat-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
+#chat-chips button { padding: 4px 10px; font-size: 13px; background: none; border: 1px dashed rgba(238, 246, 255, 0.35); border-radius: 999px; }
+#chat-chips button:hover { border-style: solid; border-color: var(--amber); }
+#chat-form { display: flex; gap: 6px; padding: 0 12px; }
+#chat-input, #paper-text { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: rgba(238, 246, 255, 0.92); color: var(--ink); user-select: text; -webkit-user-select: text; }
+#chat-send { padding: 0 16px; font-size: 16px; border: 0; border-radius: 10px; background: var(--coral); color: var(--ink); }
+#chat-send:disabled { opacity: 0.5; cursor: wait; }
+#chat-note { margin: 0; padding: 8px 12px 10px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+/* 深呼吸 */
+#breath { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+#breath[hidden] { display: none; }
+.breath-cue { position: absolute; left: 50%; top: calc(16% + env(safe-area-inset-top, 0px)); transform: translateX(-50%); text-align: center; }
+#breath-word { margin: 0; font-size: clamp(28px, 7vw, 44px); letter-spacing: 0.14em; text-shadow: 0 0 22px rgba(190, 230, 255, 0.55); }
+#breath-count { margin: 6px 0 0; font-family: var(--f-latin); font-size: 12px; color: var(--amber); }
+#breath-stop { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); pointer-events: auto; padding: 7px 20px; border-radius: 999px; }
+
+/* 紙船 */
+#paper { position: fixed; inset: 0; display: grid; place-items: center; z-index: 22; background: rgba(6, 8, 14, 0.45); padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+#paper[hidden] { display: none; }
+.paper-box { width: min(420px, 100%); padding: 18px 20px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; }
+.paper-box h2 { margin: 0; font-size: 20px; font-weight: normal; color: var(--amber); }
+.paper-box p { margin: 0; font-size: 14px; line-height: 1.6; }
+#paper-text { resize: none; line-height: 1.6; background: var(--paper); }
+.paper-note { color: var(--muted); font-size: 12px !important; }
+.paper-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.paper-actions button { padding: 7px 16px; border-radius: 10px; border: 1px solid var(--line); background: none; }
+.paper-actions #paper-go { border: 0; background: var(--coral); color: var(--ink); }
+
+/* 放空模式：介面淡出 */
+#status, #toasts, #bar, #steer-hint { transition: opacity 0.8s; }
+body.zen #status, body.zen #toasts, body.zen #bar, body.zen #steer-hint, body.zen #tag { opacity: 0 !important; pointer-events: none !important; }
+body.breathing #bar, body.breathing #steer-hint { opacity: 0; pointer-events: none; }
+body.modal #bar { opacity: 0; pointer-events: none; }
+#zen-hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(30px + env(safe-area-inset-bottom, 0px)); font-size: 14px; text-shadow: 0 2px 8px #000; pointer-events: none; opacity: 0; white-space: nowrap; }
+#zen-hint.show { animation: hint 5s forwards; }
+@keyframes hint { 0% { opacity: 0; } 15%, 70% { opacity: 0.9; } 100% { opacity: 0; } }
+
+@media (max-width: 520px) {
+  #bar button { min-width: 48px; font-size: 10px; }
+  #status { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast, #status, #bar { transition: none; }
+}
+</style>
+
+<canvas id="gl" aria-label="瓶中小島的 3D 場景：可以拖曳旋轉、點東西互動"></canvas>
+<div id="status" class="glass"><span class="brand">PIXEL ISLE</span><span id="status-text">白天・晴朗</span></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="tag" class="glass" hidden></div>
+<div id="steer-hint" class="glass" hidden></div>
+
+<nav id="bar" class="glass" aria-label="操作列">
+  <button data-act="day" id="b-day" title="白天／夜晚（N）"><span class="ic">🌙</span><span class="lb">夜晚</span></button>
+  <button data-act="storm" id="b-storm" title="暴風雨（R）"><span class="ic">⛈️</span><span class="lb">暴風雨</span></button>
+  <button data-act="steer" id="b-steer" title="掌舵（WASD）"><span class="ic">🧭</span><span class="lb">掌舵</span></button>
+  <span class="sep"></span>
+  <button data-act="breath" id="b-breath" title="深呼吸（B）"><span class="ic">🫧</span><span class="lb">深呼吸</span></button>
+  <button data-act="paper" id="b-paper" title="紙船（P）"><span class="ic">⛵</span><span class="lb">紙船</span></button>
+  <button data-act="zen" id="b-zen" title="放空（Z）"><span class="ic">🍃</span><span class="lb">放空</span></button>
+  <span class="sep"></span>
+  <button data-act="pixel" id="b-pixel" title="像素濾鏡（X）"><span class="ic">👾</span><span class="lb">像素</span></button>
+  <button data-act="sound" id="b-sound" title="聲音"><span class="ic">🔊</span><span class="lb">聲音</span></button>
+  <button data-act="help" id="b-help" title="玩法"><span class="ic">❓</span><span class="lb">玩法</span></button>
+</nav>
+
+<div id="chat" hidden>
+  <div class="chat-box glass" role="dialog" aria-modal="false" aria-labelledby="chat-name">
+    <header class="chat-head">
+      <canvas id="chat-face" width="20" height="15" aria-hidden="true"></canvas>
+      <div class="chat-who"><b id="chat-name">貓咪</b><span id="chat-bond"></span></div>
+      <button id="chat-close" aria-label="結束聊天">✕</button>
+    </header>
+    <div id="chat-log" aria-live="polite"></div>
+    <div id="chat-care" hidden>如果你現在很難受，可以撥打 <b>1925</b> 安心專線（24 小時、免付費），或找一個信任的人說說話。你不需要一個人撐著。</div>
+    <div id="chat-chips"></div>
+    <form id="chat-form" autocomplete="off">
+      <input id="chat-input" maxlength="120" placeholder="想說什麼都可以…" aria-label="想對牠說的話">
+      <button id="chat-send" type="submit">說</button>
+    </form>
+    <p id="chat-note"></p>
+  </div>
+</div>
+
+<div id="breath" hidden>
+  <div class="breath-cue"><p id="breath-word">吸氣</p><p id="breath-count">1 / 5</p></div>
+  <button id="breath-stop" class="glass">結束</button>
+</div>
+
+<div id="paper" hidden>
+  <form class="paper-box glass" id="paper-form" role="dialog" aria-modal="true" aria-labelledby="paper-title" autocomplete="off">
+    <h2 id="paper-title">⛵ 折一艘紙船</h2>
+    <p>把壓在心上的事寫下來，折成紙船放進海裡。它會一路漂到瓶口，化成一點光。</p>
+    <textarea id="paper-text" maxlength="80" rows="3" placeholder="例如：明天的報告還沒做完…" aria-label="寫在紙船上的話"></textarea>
+    <p class="paper-note">這段字只在你的畫面上。紙船漂走後就消失，不會被儲存，也不會傳給任何人或 AI。</p>
+    <div class="paper-actions"><button type="button" id="paper-cancel">算了</button><button type="submit" id="paper-go">放下去</button></div>
+  </form>
+</div>
+
+<div id="dialog" hidden>
+  <div class="box glass" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div id="dialog-icon"></div>
+    <div id="dialog-title"></div>
+    <div id="dialog-text"></div>
+    <button id="dialog-ok" class="btn-main">好的</button>
+  </div>
+</div>
+
+<div id="zen-hint">放空中…按任意鍵或點一下畫面回來</div>
+
+<div id="start">
+  <div class="start-card glass">
+    <p class="eyebrow">PIXEL ISLE · BOTTLE EDITION</p>
+    <h1>瓶中小島</h1>
+    <p class="lede">把像素小島裝進玻璃瓶裡。<br>轉動瓶子、掌舵出航，跟島上的動物聊聊天。</p>
+    <ul class="keys">
+      <li>拖曳　轉動瓶子</li>
+      <li>滾輪／雙指　縮放</li>
+      <li>點東西　互動</li>
+      <li><kbd>WASD</kbd>　掌舵</li>
+    </ul>
+    <p id="start-msg">正在吹玻璃、堆小島…</p>
+    <button id="start-btn" class="btn-main" hidden>▶ 開始</button>
+    <p class="note">有聲音和音樂，建議開啟</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+<script>
+'use strict';
+// ───────────── 小工具 ─────────────
+const $ = (id) => document.getElementById(id);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const ease = (u) => u * u * (3 - 2 * u);
+const isTouch = matchMedia('(pointer: coarse)').matches;
+
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeNoise(seed) {
+  const rnd = mulberry32(seed), S = 256, vals = new Float32Array(S * S);
+  for (let i = 0; i < vals.length; i++) vals[i] = rnd();
+  const f = (t) => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = f(x - xi), yf = f(y - yi);
+    const x0 = xi & 255, y0 = yi & 255, x1 = (x0 + 1) & 255, y1 = (y0 + 1) & 255;
+    return lerp(lerp(vals[y0 * S + x0], vals[y0 * S + x1], xf), lerp(vals[y1 * S + x0], vals[y1 * S + x1], xf), yf);
+  };
+}
+function fbm(noise, x, y, oct = 3) {
+  let v = 0, amp = 0.5, fr = 1, norm = 0;
+  for (let i = 0; i < oct; i++) { v += noise(x * fr, y * fr) * amp; norm += amp; amp *= 0.5; fr *= 2; }
+  return v / norm;
+}
+function distSeg(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+  const t = l2 ? clamp(((px - ax) * dx + (pz - az) * dz) / l2, 0, 1) : 0;
+  return Math.hypot(px - ax - t * dx, pz - az - t * dz);
+}
+const distPoly = (x, z, pts) => { let m = Infinity; for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, distSeg(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])); return m; };
+
+// localStorage 可能被封鎖，讀寫都包起來
+const store = {
+  get(k, f) { try { const v = localStorage.getItem('bottle-isle:' + k); return v === null ? f : JSON.parse(v); } catch (e) { return f; } },
+  set(k, v) { try { localStorage.setItem('bottle-isle:' + k, JSON.stringify(v)); } catch (e) { /* 忽略 */ } },
+};
+
+function toast(msg) {
+  const box = $('toasts'), el = document.createElement('div');
+  el.className = 'toast glass'; el.textContent = msg;
+  box.appendChild(el);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
+  setTimeout(() => el.classList.add('out'), 2800);
+  setTimeout(() => el.remove(), 3400);
+}
+const UI = {
+  dialogOpen: false,
+  dialog(icon, title, html) {
+    $('dialog-icon').textContent = icon; $('dialog-title').textContent = title; $('dialog-text').innerHTML = html;
+    $('dialog').hidden = false; UI.dialogOpen = true;
+    setTimeout(() => $('dialog-ok').focus(), 30);
+  },
+  close() { $('dialog').hidden = true; UI.dialogOpen = false; Sound.play('click'); },
+};
+
+// ───────────── 音效：WebAudio 即時合成（沿用像素小島的合成器）─────────────
+const Sound = (() => {
+  let ctx = null, master, sfx, music, ambBus, echo, noiseBuf;
+  let enabled = store.get('sound', true), musicLevel = 1, mood = 'day', nextT = 0, step = 0, lastMel = 72;
+  const amb = {};
+  const gain = (v, dest) => { const g = ctx.createGain(); g.gain.value = v; if (dest) g.connect(dest); return g; };
+  const now = () => ctx.currentTime;
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = gain(enabled ? 0.9 : 0, ctx.destination);
+    sfx = gain(0.75, master); ambBus = gain(0.55, master); music = gain(0.2 * musicLevel, master);
+    echo = ctx.createDelay(1); echo.delayTime.value = 0.32;
+    const fb = gain(0.32); echo.connect(fb); fb.connect(echo);
+    const wet = gain(0.45, sfx); echo.connect(wet);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const loop = (type, f, Q) => {
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = Q;
+      const g = gain(0, ambBus); s.connect(fl); fl.connect(g); s.start(); return g;
+    };
+    amb.ocean = loop('lowpass', 480, 0.6); amb.ocean.gain.value = 0.13;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.12;
+    const lg = gain(0.08); lfo.connect(lg); lg.connect(amb.ocean.gain); lfo.start();
+    amb.rain = loop('highpass', 2400, 0.5); amb.wind = loop('bandpass', 420, 1.2); amb.fall = loop('bandpass', 1300, 0.5);
+    nextT = now() + 0.2;
+    setInterval(schedule, 90);
+  }
+  function tone({ type = 'sine', f0 = 440, f1 = null, dur = 0.2, vol = 0.3, attack = 0.005, delay = 0, dest = null, vibrato = 0, vibRate = 6, filter = null, curve = 'exp' }) {
+    if (!ctx) return;
+    const t = now() + delay, o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== null) { if (curve === 'exp') o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur); else o.frequency.linearRampToValueAtTime(f1, t + dur); }
+    if (vibrato) { const l = ctx.createOscillator(); l.frequency.value = vibRate; const lg2 = gain(vibrato); l.connect(lg2); lg2.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = o;
+    if (filter) { const f = ctx.createBiquadFilter(); f.type = filter.type; f.frequency.value = filter.f; f.Q.value = filter.Q || 1; o.connect(f); node = f; }
+    node.connect(g); g.connect(dest || sfx);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise({ dur = 0.3, vol = 0.3, type = 'bandpass', f0 = 1000, f1 = null, Q = 1, delay = 0, attack = 0.005 }) {
+    if (!ctx) return;
+    const t = now() + delay, s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = dur > 1.8;
+    const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = Q; f.frequency.setValueAtTime(f0, t);
+    if (f1 !== null) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(sfx);
+    s.start(t, Math.random() * Math.max(0, 1.9 - dur)); s.stop(t + dur + 0.05);
+  }
+  // 依日夜切換的生成式旋律
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const PROG = { day: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], night: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]] };
+  const PENTA = [0, 2, 4, 7, 9];
+  function schedule() {
+    if (!ctx || !enabled) return;
+    const night = mood === 'night', spb = night ? 0.44 : 0.32;
+    while (nextT < now() + 0.4) {
+      const bar = Math.floor(step / 8) % 4, beat = step % 8, chord = PROG[night ? 'night' : 'day'][bar], t = nextT - now();
+      if (beat === 0 || beat === 4) tone({ type: 'triangle', f0: mtof(chord[0] - 12), dur: spb * 3.5, vol: 0.18, attack: 0.02, delay: t, dest: music });
+      if (beat % 2 === 1) tone({ type: 'sine', f0: mtof(chord[(beat >> 1) % 3] + 12), dur: spb * 0.9, vol: 0.05, delay: t, dest: music });
+      if (Math.random() < (night ? 0.36 : 0.5)) {
+        let cand = [];
+        for (let o = 60; o <= 84; o += 12) for (const p of PENTA) cand.push(o + p);
+        cand = cand.filter((m) => Math.abs(m - lastMel) <= 5 && m !== lastMel);
+        if (beat === 0) cand = chord.map((c) => c + 12);
+        const m = pick(cand.length ? cand : [72]); lastMel = m;
+        tone({ type: night ? 'sine' : 'triangle', f0: mtof(m), dur: spb * (Math.random() < 0.3 ? 1.8 : 0.9), vol: night ? 0.1 : 0.06, attack: 0.01, delay: t, dest: music, filter: { type: 'lowpass', f: 2400 } });
+      }
+      nextT += spb; step++;
+    }
+  }
+  const fx = {
+    meow() { tone({ type: 'sawtooth', f0: 520, f1: 880, dur: 0.18, vol: 0.12, filter: { type: 'bandpass', f: 1400, Q: 3 }, curve: 'lin' }); tone({ type: 'sawtooth', f0: 880, f1: 480, dur: 0.38, vol: 0.12, delay: 0.16, vibrato: 18, filter: { type: 'bandpass', f: 1200, Q: 3 } }); },
+    purr() { for (let i = 0; i < 10; i++) noise({ dur: 0.07, vol: 0.09, type: 'lowpass', f0: 240, delay: i * 0.085 }); },
+    woof() { for (let i = 0; i < 2; i++) { tone({ type: 'square', f0: 330, f1: 150, dur: 0.13, vol: 0.14, delay: i * 0.2, filter: { type: 'lowpass', f: 900 } }); noise({ dur: 0.1, vol: 0.12, type: 'lowpass', f0: 900, delay: i * 0.2 }); } },
+    yip() { tone({ type: 'triangle', f0: 900, f1: 1600, dur: 0.09, vol: 0.18, curve: 'lin' }); tone({ type: 'triangle', f0: 1500, f1: 700, dur: 0.16, vol: 0.16, delay: 0.09 }); },
+    splash(v = 0.22) { noise({ dur: 0.35, vol: v, type: 'bandpass', f0: 1800, f1: 400, Q: 0.8 }); },
+    plop() { tone({ type: 'sine', f0: 700, f1: 200, dur: 0.12, vol: 0.18 }); },
+    bump() { tone({ type: 'sine', f0: 110, f1: 40, dur: 0.3, vol: 0.35 }); noise({ dur: 0.15, vol: 0.1, type: 'lowpass', f0: 500 }); },
+    bell() { [880, 1320, 2217].forEach((f, i) => tone({ type: 'sine', f0: f, dur: 2.2 - i * 0.5, vol: 0.15 / (i + 1), dest: echo })); [880, 1320].forEach((f, i) => tone({ type: 'sine', f0: f, dur: 1.6, vol: 0.11 / (i + 1) })); },
+    horn() { tone({ type: 'sawtooth', f0: 110, dur: 1.1, vol: 0.12, attack: 0.08, filter: { type: 'lowpass', f: 700 } }); tone({ type: 'sawtooth', f0: 165, dur: 1.1, vol: 0.09, attack: 0.08, filter: { type: 'lowpass', f: 700 } }); },
+    foghorn() { tone({ type: 'sawtooth', f0: 82, dur: 2.2, vol: 0.12, attack: 0.3, filter: { type: 'lowpass', f: 400 }, dest: echo }); },
+    thunder() { noise({ dur: 2.6, vol: 0.4, type: 'lowpass', f0: 320, f1: 55, attack: 0.04 }); },
+    sparkle() { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone({ type: 'sine', f0: f, dur: 0.5, vol: 0.06, delay: i * 0.06, dest: echo })); },
+    chime() { [1568, 2093, 2637, 3136].forEach((f, i) => tone({ type: 'sine', f0: f, dur: 2.4, vol: 0.035, delay: i * 0.17 + rand(0.05), dest: echo })); },
+    gull() { for (let i = 0; i < 2; i++) tone({ type: 'sawtooth', f0: 1100, f1: 700, dur: 0.22, vol: 0.05, delay: i * 0.28, filter: { type: 'bandpass', f: 1600, Q: 4 } }); },
+    bird() { const b = rand(2400, 3600); for (let i = 0; i < 3; i++) tone({ type: 'sine', f0: b, f1: b * rand(1.1, 1.4), dur: 0.07, vol: 0.035, delay: i * 0.11 }); },
+    cricket() { for (let i = 0; i < 3; i++) tone({ type: 'sine', f0: 4400, dur: 0.035, vol: 0.02, delay: i * 0.06 }); },
+    crackle() { noise({ dur: 0.03, vol: rand(0.04, 0.09), type: 'highpass', f0: 1800 }); },
+    ignite() { noise({ dur: 0.6, vol: 0.2, type: 'bandpass', f0: 400, f1: 2000, Q: 0.7, attack: 0.05 }); },
+    leaves() { noise({ dur: 0.5, vol: 0.12, type: 'highpass', f0: 2500, Q: 0.4, attack: 0.05 }); },
+    dolphin() { for (let i = 0; i < 4; i++) tone({ type: 'sine', f0: rand(1800, 2600), f1: rand(2800, 4000), dur: 0.08, vol: 0.05, delay: i * 0.1 }); },
+    click() { tone({ type: 'square', f0: 1400, dur: 0.03, vol: 0.04 }); },
+    breathIn() { tone({ type: 'sine', f0: 196, f1: 294, dur: 4, vol: 0.07, attack: 1.4, dest: echo, curve: 'lin' }); tone({ type: 'triangle', f0: 392, f1: 587, dur: 4, vol: 0.018, attack: 1.8, curve: 'lin' }); },
+    breathHold() { tone({ type: 'sine', f0: 1175, dur: 1.8, vol: 0.03, dest: echo }); },
+    breathOut() { tone({ type: 'sine', f0: 294, f1: 175, dur: 6, vol: 0.065, attack: 0.5, dest: echo, curve: 'lin' }); noise({ dur: 4.5, vol: 0.025, type: 'lowpass', f0: 700, f1: 260, attack: 0.6 }); },
+  };
+  return {
+    init,
+    play(name, ...a) { if (ctx && enabled && fx[name]) try { fx[name](...a); } catch (e) { /* 忽略 */ } },
+    amb(name, v) { if (ctx && amb[name]) amb[name].gain.setTargetAtTime(v, now(), 0.4); },
+    setMood(m) { mood = m; },
+    setMusicLevel(f) { musicLevel = f; if (ctx) music.gain.setTargetAtTime(0.2 * f, now(), 0.6); },
+    toggle() { enabled = !enabled; store.set('sound', enabled); if (ctx) { master.gain.setTargetAtTime(enabled ? 0.9 : 0, now(), 0.05); nextT = now() + 0.1; } return enabled; },
+    get on() { return enabled; },
+  };
+})();
+
+// ───────────── 3D 引擎 ─────────────
+if (typeof THREE === 'undefined' || !THREE.EffectComposer || !THREE.OrbitControls) {
+  $('start-msg').textContent = '3D 引擎沒有載入成功，請重新整理頁面。';
+  throw new Error('three.js 沒有載入');
+}
+
+// 場景尺寸（單位約等於公分的十分之一，瓶子沿 x 軸躺在桌上）
+const R = 6;              // 瓶身半徑
+const BODY = 24;          // 瓶身長度
+const SEA = -1.2;         // 海平面
+const BED = -4.4;         // 海床
+const V = 0.34;           // 一顆體素（3D 像素）的邊長
+const HALF_X = BODY / 2 - 0.2;
+const chordAt = (y) => Math.sqrt(Math.max(0, (R - 0.12) ** 2 - y * y)); // 瓶內在高度 y 的半寬
+const SEA_HALF_Z = chordAt(SEA);
+
+const G = {
+  t: 0, started: false,
+  day: 1, dayTarget: 1, storm: 0, stormTarget: 0,
+  steer: false, zen: false, breath: null, pixel: false,
+  keys: {}, flash: 0, fireLit: true, bellT: 0, beamBoost: 0, rainbow: 0,
+  dolly: null, focus: new THREE.Vector3(1.6, 0.2, 0), baseDist: 24,
+  nextEvent: 16,
+  bond: store.get('bond', { cat: 20, fox: 10, sam: 25 }),
+  recent: [],
+};
+function remember(text) { G.recent.push(text); if (G.recent.length > 5) G.recent.shift(); }
+
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const bg = new THREE.Color('#2a211b');
+scene.background = bg;
+scene.fog = new THREE.Fog(bg.clone(), 40, 90);
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 220);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
+controls.minDistance = 6; controls.maxDistance = 62; controls.minPolarAngle = 0.2; controls.maxPolarAngle = 1.52;
+controls.rotateSpeed = 0.6; controls.autoRotateSpeed = 0.35;
+controls.target.copy(G.focus);
+
+const hemi = new THREE.HemisphereLight('#fff1d6', '#5a4232', 0.72);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff0d0', 1.2);
+sun.position.set(-9, 15, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 11, bottom: -11, near: 1, far: 60 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+const C = {
+  bgDay: new THREE.Color('#2a211b'), bgNight: new THREE.Color('#07090f'), bgStorm: new THREE.Color('#151a22'),
+  hemiDay: new THREE.Color('#fff1d6'), hemiNight: new THREE.Color('#3c4f86'),
+  groundDay: new THREE.Color('#5a4232'), groundNight: new THREE.Color('#141824'),
+  sunDay: new THREE.Color('#fff0d0'), moon: new THREE.Color('#8aa6ff'),
+  white: new THREE.Color('#ffffff'), stormCloud: new THREE.Color('#5a6270'), stormSea: new THREE.Color('#7f93a8'),
+  lampDay: new THREE.Color('#fff0b0'), lampNight: new THREE.Color('#ffe080'),
+};
+
+// 後製：光暈（Bloom）＋暗角＋細顆粒＋閃電閃光
+const FinalShader = {
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, flash: { value: 0 }, vig: { value: 1.0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: [
+    'uniform sampler2D tDiffuse; uniform float time; uniform float flash; uniform float vig; varying vec2 vUv;',
+    'float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
+    'void main(){',
+    '  vec4 c = texture2D(tDiffuse, vUv);',
+    '  float d = length((vUv - 0.5) * vec2(1.1, 1.0));',
+    '  c.rgb *= mix(1.0, smoothstep(0.85, 0.25, d) * 0.55 + 0.45, vig);',
+    '  c.rgb += (rnd(vUv * 731.0 + time) - 0.5) * 0.035;',
+    '  c.rgb += vec3(0.75, 0.82, 1.0) * flash;',
+    '  gl_FragColor = c;',
+    '}',
+  ].join('\n'),
+};
+const composer = new THREE.EffectComposer(renderer);
+composer.addPass(new THREE.RenderPass(scene, camera));
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.55, 0.82);
+composer.addPass(bloom);
+const finalPass = new THREE.ShaderPass(FinalShader);
+composer.addPass(finalPass);
+
+// 玻璃反射用的環境貼圖：一個只有窗戶和暖燈的小房間
+function makeEnv() {
+  const pm = new THREE.PMREMGenerator(renderer);
+  const s = new THREE.Scene();
+  s.background = new THREE.Color('#1a1614');
+  const panel = (w, h, col, k, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+  };
+  panel(26, 10, '#fff3dc', 3, -16, 14, 12);
+  panel(14, 5, '#ffd8a0', 2.5, 18, 9, -8);
+  panel(60, 6, '#5a3a22', 1, 0, -10, 0);
+  const tex = pm.fromScene(s, 0.04).texture;
+  pm.dispose();
+  return tex;
+}
+const envMap = makeEnv();
+
+// 共用材質與方塊
+const MAT = {};
+function mat(col, extra) {
+  const key = col + (extra ? JSON.stringify(extra) : '');
+  if (!MAT[key]) MAT[key] = new THREE.MeshStandardMaterial(Object.assign({ color: col, roughness: 0.85, metalness: 0, flatShading: true }, extra || {}));
+  return MAT[key];
+}
+const BOX = {};
+function boxGeo(w, h = w, d = w) { const k = w + ',' + h + ',' + d; return BOX[k] || (BOX[k] = new THREE.BoxGeometry(w, h, d)); }
+const voxMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true });
+function voxels(list, size) {
+  // list: [x, y, z, 顏色, 縮放]，一次畫成一個 InstancedMesh
+  const im = new THREE.InstancedMesh(boxGeo(size), voxMat, list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
+  list.forEach((v, i) => {
+    p.set(v[0], v[1], v[2]); s.setScalar(v[4] || 1);
+    m.compose(p, q, s); im.setMatrixAt(i, m);
+    c.set(v[3]); c.offsetHSL(0, 0, rand(-0.025, 0.025)); im.setColorAt(i, c);
+  });
+  im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  im.castShadow = true; im.receiveShadow = true;
+  return im;
+}
+const mesh = (geo, material, x = 0, y = 0, z = 0, parent = null) => {
+  const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  if (parent) parent.add(m);
+  return m;
+};
+
+// ───────────── 地形：一格一格的體素小島 ─────────────
+const GX = 64, GZ = 32;
+const GX0 = -GX * V / 2, GZ0 = -GZ * V / 2;
+const K = { SEA: 0, SAND: 1, GRASS: 2, PLAT: 3, WATER: 4, ROCK: 5 };
+const Land = { lv: new Int8Array(GX * GZ).fill(-1), kind: new Uint8Array(GX * GZ), feat: {} };
+const cx = (i) => GX0 + (i + 0.5) * V, cz = (j) => GZ0 + (j + 0.5) * V;
+function cellIndex(x, z) { const i = Math.floor((x - GX0) / V), j = Math.floor((z - GZ0) / V); return i < 0 || j < 0 || i >= GX || j >= GZ ? -1 : j * GX + i; }
+const levelAt = (x, z) => { const k = cellIndex(x, z); return k < 0 ? -1 : Land.lv[k]; };
+const kindAt = (x, z) => { const k = cellIndex(x, z); return k < 0 ? K.SEA : Land.kind[k]; };
+const topAt = (x, z) => { const lv = levelAt(x, z); return lv < 0 ? SEA : SEA + lv * V - (kindAt(x, z) === K.WATER ? V * 0.3 : 0); };
+
+const HOUSE = { x: -3.4, z: 0.7 };
+const FIRE = { x: 3.1, z: 1.0 };
+const DOCK = { x: -1.1, z0: 2.8, z1: 5.0 };
+const LIGHTHOUSE = { x: -8.9, z: -0.6 };
+const PALM_ISLE = { x: 8.6, z: 1.5 };
+
+function genIsland() {
+  const noise = makeNoise(11);
+  const plat = { x: 0.3, z: -2.0, rx: 3.1, rz: 1.35 };
+  const islets = [{ x: LIGHTHOUSE.x, z: LIGHTHOUSE.z, r: 1.35, rock: true }, { x: PALM_ISLE.x, z: PALM_ISLE.z, r: 1.0 }];
+  for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) {
+    const x = cx(i), z = cz(j), k = j * GX + i;
+    let lv = -1, kind = K.SEA;
+    const n = fbm(noise, x * 0.42 + 3, z * 0.42 + 7, 3);
+    const d = Math.hypot(x / 6.2, z / 3.6) + (n - 0.5) * 0.38;
+    if (d < 1) {
+      if (d > 0.82) { lv = 1; kind = K.SAND; }
+      else { lv = 2 + (fbm(noise, x * 0.7 + 9, z * 0.7, 2) > 0.6 ? 1 : 0); kind = K.GRASS; }
+      const pd = Math.hypot((x - plat.x) / plat.rx, (z - plat.z) / plat.rz) + (fbm(noise, x * 0.9 + 20, z * 0.9, 2) - 0.5) * 0.3;
+      if (pd < 1) { lv = 6; kind = K.PLAT; }
+    }
+    for (const s of islets) {
+      const dd = Math.hypot(x - s.x, z - s.z) / s.r + (n - 0.5) * 0.25;
+      if (dd < 1) { const inner = dd < 0.55; lv = inner && s.rock ? 3 : 1; kind = inner && s.rock ? K.ROCK : K.SAND; }
+    }
+    Land.lv[k] = lv; Land.kind[k] = kind;
+  }
+  // 房子和營火底下整平
+  for (const [o, r] of [[HOUSE, 1.0], [FIRE, 0.6]]) for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) {
+    const k = j * GX + i;
+    if (Math.hypot(cx(i) - o.x, cz(j) - o.z) < r && Land.kind[k] !== K.PLAT) { Land.lv[k] = 2; Land.kind[k] = K.GRASS; }
+  }
+  // 高台上的小河 → 瀑布 → 水潭 → 溪流入海
+  const wi = Math.floor((plat.x - GX0) / V);
+  let edgeJ = 0;
+  for (let j = 0; j < GZ; j++) if (Land.kind[j * GX + wi] === K.PLAT) edgeJ = j;
+  const wfX = cx(wi), edgeZ = cz(edgeJ) + V / 2;
+  const pond = { x: wfX, z: edgeZ + 0.72, r: 0.7 };
+  const river = [[-2.4, -2.5], [-1.4, -2.3], [-0.5, -1.75], [wfX, edgeZ - 0.05]];
+  const stream = [[pond.x, pond.z], [wfX + 0.5, pond.z + 0.9], [wfX + 0.9, 2.3], [wfX + 1.1, 4.6]];
+  for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) {
+    const x = cx(i), z = cz(j), k = j * GX + i, kind = Land.kind[k];
+    if (kind === K.PLAT && distPoly(x, z, river) < 0.3) { Land.kind[k] = K.WATER; Land.lv[k] = 5; }
+    else if ((kind === K.GRASS || kind === K.SAND) && Math.hypot(x - pond.x, z - pond.z) < pond.r) { Land.kind[k] = K.WATER; Land.lv[k] = 1; }
+    else if ((kind === K.GRASS || kind === K.SAND) && distPoly(x, z, stream) < 0.26) { Land.kind[k] = K.WATER; Land.lv[k] = 1; }
+  }
+  // 碼頭從沙灘開始
+  let z = 1.5;
+  while (z < 5 && levelAt(DOCK.x, z) >= 0) z += 0.1;
+  DOCK.z0 = z - 0.6; DOCK.z1 = Math.min(z + 1.7, SEA_HALF_Z - 0.75);
+  Land.feat = { plat, wfX, edgeZ, pond, river, stream };
+}
+
+function buildTerrain() {
+  const items = [];
+  const topOf = (i, j) => { if (i < 0 || j < 0 || i >= GX || j >= GZ) return -Infinity; const lv = Land.lv[j * GX + i]; return lv < 0 ? -Infinity : SEA + lv * V; };
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const TOP = {
+    [K.SAND]: ['#f0d69a', '#f4dca4', '#e8cc8c'], [K.GRASS]: ['#6cbd4a', '#66b545', '#72c24e'], [K.PLAT]: ['#7ccb57', '#86d35e', '#74c250'],
+    [K.WATER]: ['#5cc0e2', '#6ccbe8', '#56b8dc'], [K.ROCK]: ['#a8988a', '#9a8b7d'],
+  };
+  for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) {
+    const k = j * GX + i, lv = Land.lv[k];
+    if (lv < 0) continue;
+    const kind = Land.kind[k], top = SEA + lv * V, n = Math.ceil((top - BED) / V);
+    for (let s = 0; s < n; s++) {
+      const yc = top - (s + 0.5) * V;
+      let exposed = s === 0;
+      if (!exposed) for (const [di, dj] of N4) if (topOf(i + di, j + dj) < yc + V / 2 - 1e-4) { exposed = true; break; }
+      if (!exposed) continue;
+      let col;
+      if (s === 0) col = pick(TOP[kind]);
+      else if (kind === K.PLAT || kind === K.ROCK || (kind === K.WATER && lv >= 5)) col = yc > SEA + V * 2 ? (((Math.floor((yc - SEA) / V) + i) % 3 === 0) ? '#7a6b5c' : '#8c7c6c') : '#6f6255';
+      else if (kind === K.GRASS || kind === K.WATER) col = s === 1 ? '#8a6a3a' : yc > SEA ? '#9a7448' : yc > SEA - 1.2 ? '#c8a870' : '#a88a5a';
+      else col = yc > SEA ? '#e4c686' : yc > SEA - 1.2 ? '#c8a870' : '#a88a5a';
+      items.push([cx(i), yc - (s === 0 && kind === K.WATER ? V * 0.3 : 0), cz(j), col, 1]);
+    }
+  }
+  // 花和小石頭
+  const rnd = mulberry32(5);
+  const FLOWERS = ['#ff7aa8', '#ffe066', '#ffffff', '#b48cff', '#ff9a4a', '#7ad0ff'];
+  for (let n = 0; n < 4000 && items.length < 9000; n++) {
+    const x = (rnd() - 0.5) * 12, z = (rnd() - 0.5) * 7;
+    const kind = kindAt(x, z);
+    if (kind !== K.GRASS && kind !== K.PLAT) continue;
+    if (Math.hypot(x - HOUSE.x, z - HOUSE.z) < 1.1 || Math.hypot(x - FIRE.x, z - FIRE.z) < 0.8) continue;
+    if (n % 9 === 0) items.push([x, topAt(x, z) + V * 0.25, z, pick(['#a29a90', '#8c847a']), 0.5]);
+    else if (n % 3 === 0) items.push([x, topAt(x, z) + V * 0.12, z, pick(FLOWERS), 0.28]);
+  }
+  return voxels(items, V);
+}
+
+// 剖面是「圓的下半部」的實心形狀（拿來做水體和海床）
+function lowerShape(y0, r) {
+  const s = new THREE.Shape(), a0 = Math.asin(clamp(y0 / r, -1, 1)), a1 = Math.PI - a0;
+  s.moveTo(r * Math.cos(a0), y0);
+  s.absarc(0, 0, r, a0, a1 - TAU, true);
+  s.lineTo(r * Math.cos(a0), y0);
+  return s;
+}
+function lowerSolid(y0, r, len, material) {
+  const geo = new THREE.ExtrudeGeometry(lowerShape(y0, r), { depth: len, bevelEnabled: false, curveSegments: 48 });
+  geo.translate(0, 0, -len / 2); geo.rotateY(Math.PI / 2);
+  return new THREE.Mesh(geo, material);
+}
+
+// 岸邊距離：每格海水到最近陸地的距離（浪花、海水深淺都用它）
+const shore = new Float32Array(GX * GZ);
+function buildShore() {
+  const land = [];
+  for (let k = 0; k < GX * GZ; k++) if (Land.lv[k] >= 0) land.push([cx(k % GX), cz((k / GX) | 0)]);
+  for (let k = 0; k < GX * GZ; k++) {
+    if (Land.lv[k] >= 0) { shore[k] = 0; continue; }
+    const x = cx(k % GX), z = cz((k / GX) | 0);
+    let m = 9;
+    for (const [lx, lz] of land) { const d = (lx - x) ** 2 + (lz - z) ** 2; if (d < m) m = d; }
+    shore[k] = Math.sqrt(m);
+  }
+}
+const shoreAt = (x, z) => { const k = cellIndex(x, z); return k < 0 ? 3 : shore[k]; };
+
+// 海浪高度：暴風雨時浪變大，靠岸邊的浪變小
+function waveY(x, z, t, damp = 1) {
+  const a = (0.05 + G.storm * 0.2) * (G.breath ? 0.55 : 1) * damp;
+  return SEA + a * (Math.sin(x * 1.25 + t * 1.5) * 0.55 + Math.sin(z * 1.7 - t * 1.15 + x * 0.35) * 0.45 + Math.sin((x - z) * 2.6 + t * 2.4) * (0.15 + G.storm * 0.3));
+}
+const seaY = (x, z, t) => waveY(x, z, t, clamp(shoreAt(x, z) / 0.9, 0.15, 1));
+
+genIsland();
+buildShore();
+const terrain = buildTerrain();
+scene.add(terrain);
+
+// ── 海：頂點會動的低多邊形海面 + 透明的水體 + 沙質海床 ──
+const OW = BODY - 0.3, OD = SEA_HALF_Z * 2;
+const oceanGeo = new THREE.PlaneGeometry(OW, OD, 116, 44);
+oceanGeo.rotateX(-Math.PI / 2);
+const opos = oceanGeo.attributes.position;
+const ocol = new Float32Array(opos.count * 3);
+oceanGeo.setAttribute('color', new THREE.BufferAttribute(ocol, 3));
+const oBase = new Float32Array(opos.count * 3), oShore = new Float32Array(opos.count), oPh = new Float32Array(opos.count), oFoam = [];
+{
+  const deep = new THREE.Color('#1d5591'), mid = new THREE.Color('#2f8fc4'), shallow = new THREE.Color('#4cc3cf'), c = new THREE.Color();
+  for (let i = 0; i < opos.count; i++) {
+    const x = opos.getX(i), z = opos.getZ(i), s = shoreAt(x, z);
+    oShore[i] = s; oPh[i] = rand(TAU);
+    const t = clamp(1 - s / 2.4, 0, 1);
+    c.copy(deep).lerp(mid, clamp(t * 1.6, 0, 1)).lerp(shallow, clamp(t * 1.8 - 0.8, 0, 1));
+    oBase[i * 3] = c.r; oBase[i * 3 + 1] = c.g; oBase[i * 3 + 2] = c.b;
+    if (s < 0.6) oFoam.push(i);
+  }
+  ocol.set(oBase);
+}
+const oceanMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.32, metalness: 0.05, transparent: true, opacity: 0.9 });
+const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+ocean.receiveShadow = true; ocean.renderOrder = 2;
+ocean.userData = { act: 'sea' };
+scene.add(ocean);
+const waterBody = lowerSolid(SEA - 0.1, R - 0.16, OW, new THREE.MeshStandardMaterial({ color: '#2b78b8', transparent: true, opacity: 0.4, roughness: 0.2, depthWrite: false }));
+waterBody.renderOrder = 1;
+scene.add(waterBody);
+const seabed = lowerSolid(BED, R - 0.18, OW, mat('#c8a870'));
+seabed.receiveShadow = true;
+scene.add(seabed);
+const foamCol = new THREE.Color('#eefaff');
+function updateSea(t) {
+  for (let i = 0; i < opos.count; i++) opos.setY(i, waveY(opos.getX(i), opos.getZ(i), t, clamp(oShore[i] / 0.9, 0.15, 1)));
+  for (const i of oFoam) {
+    const s = oShore[i], on = Math.sin(t * 2.1 - s * 10 + oPh[i]) > 0.35 + s;
+    ocol[i * 3] = on ? foamCol.r : oBase[i * 3]; ocol[i * 3 + 1] = on ? foamCol.g : oBase[i * 3 + 1]; ocol[i * 3 + 2] = on ? foamCol.b : oBase[i * 3 + 2];
+  }
+  opos.needsUpdate = true; oceanGeo.attributes.color.needsUpdate = true;
+  oceanGeo.computeVertexNormals();
+}
+
+// ───────────── 玻璃瓶、軟木塞、木架、桌子 ─────────────
+const glassMat = new THREE.MeshPhysicalMaterial({ color: '#d8eef2', metalness: 0, roughness: 0.05, transparent: true, opacity: 0.13, envMap, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.DoubleSide, depthWrite: false });
+const rimMat = new THREE.ShaderMaterial({
+  uniforms: { col: { value: new THREE.Color('#bfe6ff') }, amt: { value: 0.5 } },
+  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec3 col; uniform float amt; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.6) * amt; gl_FragColor = vec4(col * f, f); }',
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+});
+const bottle = new THREE.Group();
+scene.add(bottle);
+function addGlass(geo) {
+  const g = new THREE.Mesh(geo, glassMat), r = new THREE.Mesh(geo, rimMat);
+  g.renderOrder = 5; r.renderOrder = 6;
+  g.raycast = () => {}; r.raycast = () => {};   // 點擊時穿過玻璃
+  bottle.add(g, r);
+}
+{
+  const body = new THREE.CylinderGeometry(R, R, BODY, 72, 1, true); body.rotateZ(Math.PI / 2);
+  addGlass(body);
+  const cap = new THREE.SphereGeometry(R, 72, 24, 0, TAU, 0, Math.PI / 2); cap.rotateZ(Math.PI / 2); cap.scale(0.32, 1, 1); cap.translate(-BODY / 2, 0, 0);
+  addGlass(cap);
+  const prof = [[R, 0], [R - 0.15, 0.6], [R - 0.7, 1.4], [R - 1.9, 2.2], [2.3, 2.6], [1.65, 2.9], [1.6, 3.2], [1.6, 4.6], [1.82, 4.75], [1.82, 5.1], [1.6, 5.2]].map(([r, y]) => new THREE.Vector2(r, y));
+  const neck = new THREE.LatheGeometry(prof, 72); neck.rotateZ(-Math.PI / 2); neck.translate(BODY / 2, 0, 0);
+  addGlass(neck);
+  // 窗戶的倒影：兩條貼著瓶身上緣的亮條
+  for (const [th, w, op] of [[0.36, 0.42, 0.2], [0.58, 0.16, 0.12]]) {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(BODY * 0.92, w), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+    strip.position.set(0, (R + 0.02) * Math.cos(th), (R + 0.02) * Math.sin(th)); strip.rotation.x = th - Math.PI / 2;
+    strip.renderOrder = 7; strip.raycast = () => {};
+    bottle.add(strip);
+  }
+  // 軟木塞與紅色封蠟
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.38, 1.7, 20), mat('#b8875a'));
+  cork.rotation.z = -Math.PI / 2; cork.position.set(BODY / 2 + 5.0, 0, 0); cork.castShadow = true;
+  const wax = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.28, 20), mat('#b8302a', { roughness: 0.4 }));
+  wax.rotation.z = -Math.PI / 2; wax.position.set(BODY / 2 + 5.85, 0, 0); wax.castShadow = true;
+  const string = new THREE.Mesh(new THREE.TorusGeometry(1.66, 0.05, 6, 32), mat('#e8d8b0'));
+  string.rotation.y = Math.PI / 2; string.position.set(BODY / 2 + 4.85, 0, 0);
+  bottle.add(cork, wax, string);
+}
+function woodTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#5c3b22'; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 280; i++) {
+    const y = Math.random() * 512;
+    x.strokeStyle = `rgba(${pick(['30,18,10', '96,62,36', '124,82,48'])},${rand(0.08, 0.3)})`;
+    x.lineWidth = rand(1, 4); x.beginPath(); x.moveTo(0, y);
+    for (let px = 0; px <= 512; px += 32) x.lineTo(px, y + Math.sin(px * 0.012 + i) * rand(2, 6));
+    x.stroke();
+  }
+  for (let p = 0; p < 4; p++) { x.fillStyle = 'rgba(18,10,4,0.6)'; x.fillRect(0, p * 128, 512, 2); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.anisotropy = 4;
+  return t;
+}
+const TABLE_Y = -R - 0.62;
+{
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.72 }));
+  table.rotation.x = -Math.PI / 2; table.position.y = TABLE_Y; table.receiveShadow = true;
+  scene.add(table);
+  for (const sx of [-7, 7]) mesh(boxGeo(1.4, 1.0, 6.6), mat('#3e2716', { roughness: 0.6 }), sx, TABLE_Y + 0.5, 0, scene);
+}
+// 展品名牌
+const plaqueCanvas = document.createElement('canvas');
+plaqueCanvas.width = 1024; plaqueCanvas.height = 160;
+const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
+function drawPlaque() {
+  const x = plaqueCanvas.getContext('2d');
+  x.fillStyle = '#17120d'; x.fillRect(0, 0, 1024, 160);
+  x.strokeStyle = '#c8a060'; x.lineWidth = 6; x.strokeRect(14, 14, 996, 132);
+  x.fillStyle = '#ffcf7a'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '64px "DotGothic16", "Microsoft JhengHei", sans-serif';
+  x.fillText('瓶中小島  ·  PIXEL ISLE  ·  2026', 512, 84);
+  plaqueTex.needsUpdate = true;
+}
+drawPlaque();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawPlaque);
+{
+  const wood = mat('#3e2716', { roughness: 0.6 });
+  const face = new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.5 });
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.0, 0.2), [wood, wood, wood, wood, face, wood]);
+  plaque.position.set(0, TABLE_Y + 0.62, R + 1.4); plaque.rotation.x = -0.42; plaque.castShadow = true;
+  scene.add(plaque);
+}
+
+// ───────────── 島上的東西 ─────────────
+const hoverables = [];
+function interactive(obj, act, label) { obj.userData.act = act; obj.userData.label = label; hoverables.push(obj); return obj; }
+
+// 小木屋
+const windowMat = new THREE.MeshStandardMaterial({ color: '#6ab0e0', emissive: '#ffc860', emissiveIntensity: 0, flatShading: true });
+const house = new THREE.Group();
+const houseLight = new THREE.PointLight('#ffc070', 0, 4, 2);
+{
+  const y = topAt(HOUSE.x, HOUSE.z);
+  house.position.set(HOUSE.x, y, HOUSE.z);
+  mesh(boxGeo(1.36, 0.1, 1.06), mat('#9a7a52'), 0, 0.05, 0, house);
+  mesh(boxGeo(1.3, 0.85, 1.0), mat('#e8d2a8'), 0, 0.47, 0, house);
+  const roof = mesh(new THREE.ConeGeometry(1.05, 0.72, 4), mat('#c25a3a'), 0, 1.25, 0, house);
+  roof.rotation.y = Math.PI / 4; roof.scale.set(1.24, 1, 0.98);
+  mesh(boxGeo(0.18, 0.42, 0.18), mat('#8a7a6a'), 0.34, 1.4, -0.16, house);
+  mesh(boxGeo(0.26, 0.44, 0.04), mat('#7a4a26'), 0.05, 0.3, 0.51, house);
+  mesh(boxGeo(0.24, 0.2, 0.04), windowMat, -0.4, 0.56, 0.51, house);
+  mesh(boxGeo(0.24, 0.2, 0.04), windowMat, 0.44, 0.56, 0.51, house);
+  houseLight.position.set(0, 0.65, 0.95); house.add(houseLight);
+  scene.add(interactive(house, 'house', '小木屋<small>按門鈴</small>'));
+}
+
+// 營火
+const fire = new THREE.Group();
+const flames = [];
+const fireLight = new THREE.PointLight('#ff9a40', 1, 5, 2);
+{
+  fire.position.set(FIRE.x, topAt(FIRE.x, FIRE.z), FIRE.z);
+  for (const r of [0.6, -0.6]) { const log = mesh(boxGeo(0.52, 0.08, 0.1), mat('#7a4a26'), 0, 0.05, 0, fire); log.rotation.y = r; }
+  for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; mesh(boxGeo(0.1), mat('#8c847a'), Math.cos(a) * 0.3, 0.05, Math.sin(a) * 0.3, fire); }
+  for (const [s, col, y] of [[0.17, '#ff7a28', 0.16], [0.12, '#ffb040', 0.26], [0.07, '#fff0a0', 0.34]]) {
+    const f = new THREE.Mesh(boxGeo(s), new THREE.MeshBasicMaterial({ color: col }));
+    f.position.y = y; fire.add(f); flames.push(f);
+  }
+  fireLight.position.y = 0.5; fire.add(fireLight);
+  scene.add(interactive(fire, 'fire', '營火<small>點燃／熄滅</small>'));
+}
+
+// 燈塔
+const lighthouse = new THREE.Group();
+const lampMat = new THREE.MeshBasicMaterial({ color: '#fff0b0' });
+const beamMat = new THREE.MeshBasicMaterial({ color: '#fff4c0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const beamPivot = new THREE.Group();
+const lhLight = new THREE.PointLight('#ffe8a0', 0, 9, 2);
+{
+  lighthouse.position.set(LIGHTHOUSE.x, topAt(LIGHTHOUSE.x, LIGHTHOUSE.z), LIGHTHOUSE.z);
+  const h = 0.42;
+  for (let k = 0; k < 5; k++) mesh(new THREE.CylinderGeometry(0.36 - (k + 1) * 0.03, 0.36 - k * 0.03, h, 10), mat(k % 2 ? '#f4f0ea' : '#e84848'), 0, h * k + h / 2, 0, lighthouse);
+  mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 12), mat('#3a3a4a'), 0, 5 * h + 0.03, 0, lighthouse);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.3, 10), lampMat); lamp.position.y = 5 * h + 0.21; lighthouse.add(lamp);
+  mesh(new THREE.ConeGeometry(0.28, 0.3, 10), mat('#c03030'), 0, 5 * h + 0.51, 0, lighthouse);
+  mesh(boxGeo(0.12, 0.2, 0.04), mat('#5a3a20'), 0, 0.1, 0.33, lighthouse);
+  const beamGeo = new THREE.ConeGeometry(0.75, 4.6, 24, 1, true); beamGeo.translate(0, -2.3, 0); beamGeo.rotateZ(Math.PI / 2);
+  const beam = new THREE.Mesh(beamGeo, beamMat); beam.raycast = () => {};
+  beamPivot.position.y = 5 * h + 0.21; beamPivot.add(beam); lighthouse.add(beamPivot);
+  lhLight.position.y = 5 * h + 0.25; lighthouse.add(lhLight);
+  scene.add(interactive(lighthouse, 'lighthouse', '燈塔<small>點亮瞭望</small>'));
+}
+
+// 碼頭
+{
+  const g = new THREE.Group();
+  for (let z = DOCK.z0, n = 0; z <= DOCK.z1; z += 0.2, n++) mesh(boxGeo(0.72, 0.06, 0.17), mat(n % 3 ? '#a8743e' : '#c08a50'), DOCK.x, SEA + 0.3, z, g);
+  for (let z = DOCK.z0 + 0.6; z <= DOCK.z1 + 0.05; z += 0.7) for (const sx of [-0.33, 0.33]) mesh(boxGeo(0.08, 1.4, 0.08), mat('#6a4420'), DOCK.x + sx, SEA - 0.4, z, g);
+  scene.add(g);
+}
+
+// 樹：每棵是一組小方塊，點了會搖
+const trees = [];
+function makeTree(kind, x, z, seed) {
+  const r = mulberry32(seed), s = V * 0.62, cubes = [];
+  const leaf = kind === 'pine' ? ['#2f7a3a', '#3a8a48', '#2a6638', '#4a9a58'] : ['#4a9c3a', '#62bb46', '#8fdc5a', '#3f8a32', '#55aa3e'];
+  const add = (ix, iy, iz, col) => cubes.push([ix * s, (iy + 0.5) * s, iz * s, col, 1]);
+  if (kind === 'pine') {
+    add(0, 0, 0, '#6a3e20');
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) add(dx, 1, dz, leaf[(r() * 4) | 0]);
+    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) add(dx, 2, dz, leaf[(r() * 4) | 0]);
+    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) add(dx, 3, dz, leaf[(r() * 4) | 0]);
+    add(0, 4, 0, leaf[0]); add(0, 5, 0, leaf[1]);
+  } else {
+    add(0, 0, 0, '#7a4a26'); add(0, 1, 0, '#6a3e20');
+    for (let dy = 2; dy <= 3; dy++) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      if (dy === 3 && dx && dz) continue;
+      add(dx, dy, dz, r() < 0.07 ? '#e8383a' : leaf[(r() * 5) | 0]);
+    }
+    add(0, 4, 0, leaf[2]);
+  }
+  const g = new THREE.Group(); g.position.set(x, topAt(x, z), z); g.rotation.y = r() * TAU;
+  g.add(voxels(cubes, s));
+  const tree = { g, shake: 0, x, z };
+  g.userData.tree = tree;
+  trees.push(tree);
+  scene.add(interactive(g, 'tree', kind === 'pine' ? '松樹<small>搖一搖</small>' : '大樹<small>搖一搖</small>'));
+}
+function makePalm(x, z, lean) {
+  const g = new THREE.Group(); g.position.set(x, topAt(x, z), z);
+  for (let k = 0; k < 6; k++) mesh(boxGeo(0.13, 0.2, 0.13), mat(k % 2 ? '#8a5a2a' : '#b07a3a'), lean * (k / 5) ** 2 * 0.45, 0.1 + k * 0.2, 0, g);
+  const top = new THREE.Vector3(lean * 0.45, 1.2, 0);
+  for (let a = 0; a < 7; a++) {
+    const piv = new THREE.Group(); piv.position.copy(top); piv.rotation.set(0, (a / 7) * TAU, -0.38);
+    mesh(boxGeo(0.66, 0.03, 0.14), mat(a % 2 ? '#4aa63a' : '#6cc84a'), 0.33, 0, 0, piv);
+    g.add(piv);
+  }
+  for (const dz of [-0.06, 0.07]) mesh(boxGeo(0.09), mat('#6a4a20'), top.x + 0.05, top.y - 0.08, dz, g);
+  const tree = { g, shake: 0, x, z };
+  g.userData.tree = tree; trees.push(tree);
+  scene.add(interactive(g, 'tree', '椰子樹<small>搖一搖</small>'));
+}
+const BLOCK = [{ x: HOUSE.x, z: HOUSE.z, r: 0.95 }, { x: FIRE.x, z: FIRE.z, r: 0.45 }];
+{
+  const rnd = mulberry32(21);
+  const okSpot = (x, z, minGap) => {
+    if (Math.hypot(x - HOUSE.x, z - HOUSE.z) < 1.3 || Math.hypot(x - FIRE.x, z - FIRE.z) < 1.1) return false;
+    if (Math.abs(x - DOCK.x) < 0.8 && z > 2.0) return false;
+    if (distPoly(x, z, Land.feat.stream) < 0.55 || Math.hypot(x - Land.feat.pond.x, z - Land.feat.pond.z) < 1.1) return false;
+    return trees.every((t) => Math.hypot(t.x - x, t.z - z) > minGap);
+  };
+  let oaks = 0, pines = 0;
+  for (let n = 0; n < 3000 && (oaks < 13 || pines < 7); n++) {
+    const x = (rnd() - 0.5) * 11.5, z = (rnd() - 0.5) * 6.8, kind = kindAt(x, z);
+    if (kind === K.GRASS && oaks < 13 && levelAt(x, z) >= 2 && okSpot(x, z, 0.8)) { makeTree('oak', x, z, n + 3); oaks++; }
+    else if (kind === K.PLAT && pines < 7 && distPoly(x, z, Land.feat.river) > 0.45 && okSpot(x, z, 0.75)) { makeTree('pine', x, z, n + 7); pines++; }
+  }
+  let palms = 0;
+  for (let n = 0; n < 3000 && palms < 4; n++) {
+    const x = (rnd() - 0.5) * 12.4, z = (rnd() - 0.5) * 7.4;
+    if (kindAt(x, z) === K.SAND && Math.abs(x) < 7 && okSpot(x, z, 1.2)) { makePalm(x, z, rnd() < 0.5 ? 1 : -1); palms++; }
+  }
+  makePalm(PALM_ISLE.x, PALM_ISLE.z, -1);
+  for (const t of trees) BLOCK.push({ x: t.x, z: t.z, r: 0.28 });
+}
+
+// 瀑布：一串往下掉的水方塊
+const WF = Land.feat;
+const wfTop = SEA + 5 * V, wfBot = SEA + V * 0.7, WF_N = 66;
+const waterfall = new THREE.InstancedMesh(boxGeo(V * 0.5), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, emissive: '#5cc0e2', emissiveIntensity: 0.25, flatShading: true }), WF_N);
+const wfU = Array.from({ length: WF_N }, (_, i) => ({ u: (i * 0.618) % 1, x: WF.wfX + ((i % 3) - 1) * 0.17, s: rand(0.85, 1.15) }));
+{
+  const c = new THREE.Color();
+  for (let i = 0; i < WF_N; i++) { c.set(i % 3 === 1 ? '#ffffff' : pick(['#a6dcf4', '#d8f2ff'])); waterfall.setColorAt(i, c); }
+  waterfall.instanceColor.needsUpdate = true;
+  scene.add(interactive(waterfall, 'waterfall', '瀑布<small>玩水</small>'));
+}
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
+function updateWaterfall(dt) {
+  const h = wfTop - wfBot;
+  for (let i = 0; i < WF_N; i++) {
+    const w = wfU[i]; w.u = (w.u + dt * 0.9 * w.s) % 1;
+    _v.set(w.x, wfTop - w.u * h, WF.edgeZ + 0.06 + w.u * 0.12); _s.setScalar(1);
+    _m4.compose(_v, _q, _s); waterfall.setMatrixAt(i, _m4);
+  }
+  waterfall.instanceMatrix.needsUpdate = true;
+}
+
+// 雲：點了會下雨
+const cloudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.12, roughness: 1, flatShading: true });
+const clouds = [];
+for (const [x, y, z] of [[-6, 3.9, -1.2], [0.8, 4.3, -0.6], [6.4, 3.8, 0.5]]) {
+  const g = new THREE.Group(); g.position.set(x, y, z);
+  for (const [px, py, pz, w, h, d] of [[0, 0, 0, 1.3, 0.42, 0.8], [0.5, 0.18, 0.05, 0.7, 0.4, 0.6], [-0.45, 0.12, -0.05, 0.8, 0.36, 0.62], [0.1, 0.32, 0, 0.6, 0.3, 0.5]]) {
+    const m = new THREE.Mesh(boxGeo(w, h, d), cloudMat); m.position.set(px, py, pz); m.castShadow = true; g.add(m);
+  }
+  const c = { g, x0: x, ph: rand(TAU), rain: 0 };
+  g.userData.cloud = c; clouds.push(c);
+  scene.add(interactive(g, 'cloud', '雲<small>下點小雨</small>'));
+}
+
+// 星星（夜晚）
+const starMat = new THREE.PointsMaterial({ color: '#fff6d8', size: 0.07, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+{
+  const pts = [];
+  for (let i = 0; i < 180; i++) { const y = rand(1.6, 5.4), w = chordAt(y) - 0.4; pts.push(rand(-HALF_X + 0.5, HALF_X - 0.5), y, rand(-w, w)); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  scene.add(new THREE.Points(geo, starMat));
+}
+
+// 彩虹（雨停後的白天）
+const rainbow = new THREE.Group();
+{
+  ['#ff4a4a', '#ff9a3a', '#ffe04a', '#5ad05a', '#4aa8ff', '#8a5aff'].forEach((col, i) => {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(4.6 - i * 0.13, 0.065, 6, 72, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    arc.raycast = () => {}; rainbow.add(arc);
+  });
+  rainbow.position.set(1.2, SEA, -3.2);
+  scene.add(rainbow);
+}
+
+// ───────────── 粒子、漣漪、雨 ─────────────
+class Pool {
+  constructor(n, size, additive) {
+    this.n = n; this.i = 0; this.additive = additive;
+    this.pos = new Float32Array(n * 3).fill(-999); this.col = new Float32Array(n * 3); this.base = new Float32Array(n * 3);
+    this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n).fill(1); this.g = new Float32Array(n); this.drag = new Float32Array(n);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
+    this.geo = geo;
+    this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size, vertexColors: true, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.points.frustumCulled = false;
+    scene.add(this.points);
+  }
+  spawn(x, y, z, vx, vy, vz, life, hex, g = 0, drag = 0) {
+    const i = this.i = (this.i + 1) % this.n, j = i * 3;
+    this.pos[j] = x; this.pos[j + 1] = y; this.pos[j + 2] = z;
+    this.vel[j] = vx; this.vel[j + 1] = vy; this.vel[j + 2] = vz;
+    this.life[i] = this.max[i] = life; this.g[i] = g; this.drag[i] = drag;
+    _c.set(hex); this.base[j] = _c.r; this.base[j + 1] = _c.g; this.base[j + 2] = _c.b;
+  }
+  update(dt) {
+    for (let i = 0; i < this.n; i++) {
+      if (this.life[i] <= 0) continue;
+      const j = i * 3;
+      this.life[i] -= dt;
+      if (this.life[i] <= 0) { this.pos[j + 1] = -999; continue; }
+      this.vel[j + 1] -= this.g[i] * dt;
+      const dr = 1 - this.drag[i] * dt;
+      this.vel[j] *= dr; this.vel[j + 1] *= dr; this.vel[j + 2] *= dr;
+      this.pos[j] += this.vel[j] * dt; this.pos[j + 1] += this.vel[j + 1] * dt; this.pos[j + 2] += this.vel[j + 2] * dt;
+      const f = this.additive ? Math.min(1, (this.life[i] / this.max[i]) * 2) : 1;
+      this.col[j] = this.base[j] * f; this.col[j + 1] = this.base[j + 1] * f; this.col[j + 2] = this.base[j + 2] * f;
+    }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true;
+  }
+}
+const _c = new THREE.Color();
+const P = new Pool(1400, 0.08, false);   // 煙、水花、葉子
+const PG = new Pool(900, 0.1, true);     // 火星、螢火蟲、愛心、光點
+function burst(pool, x, y, z, n, col, speed = 1, up = 1, life = 1, g = 3) {
+  for (let i = 0; i < n; i++) { const a = rand(TAU); pool.spawn(x, y, z, Math.cos(a) * rand(speed), rand(up * 0.5, up), Math.sin(a) * rand(speed), rand(life * 0.5, life), Array.isArray(col) ? pick(col) : col, g, 0.5); }
+}
+function hearts(x, y, z, n = 6) { for (let i = 0; i < n; i++) PG.spawn(x + rand(-0.12, 0.12), y, z + rand(-0.12, 0.12), rand(-0.1, 0.1), rand(0.35, 0.6), rand(-0.1, 0.1), rand(1, 1.6), pick(['#ff5a7a', '#ff8aa8']), 0, 0.3); }
+
+const ringGeo = new THREE.RingGeometry(0.85, 1, 32); ringGeo.rotateX(-Math.PI / 2);
+const rings = Array.from({ length: 28 }, () => {
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#eefaff', transparent: true, opacity: 0, depthWrite: false }));
+  m.visible = false; m.raycast = () => {}; scene.add(m);
+  return { m, t: 0, life: 1, size: 0.5 };
+});
+function ripple(x, z, size = 0.5, life = 1.1) {
+  const r = rings.find((o) => !o.m.visible) || rings[0];
+  r.t = 0; r.life = life; r.size = size; r.m.position.set(x, SEA, z); r.m.visible = true;
+}
+function updateRings(dt) {
+  for (const r of rings) {
+    if (!r.m.visible) continue;
+    r.t += dt; const u = r.t / r.life;
+    if (u >= 1) { r.m.visible = false; continue; }
+    r.m.scale.setScalar(lerp(0.08, r.size, ease(u)));
+    r.m.material.opacity = (1 - u) * 0.75;
+    r.m.position.y = seaY(r.m.position.x, r.m.position.z, G.t) + 0.02;
+  }
+}
+
+const RAIN_N = 700;
+const rainPos = new Float32Array(RAIN_N * 6);
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#cfe4ff', transparent: true, opacity: 0.55 }));
+rainLines.frustumCulled = false; scene.add(rainLines);
+const drops = Array.from({ length: RAIN_N }, () => ({ x: 0, y: -99, z: 0, v: rand(5, 7.5), on: false }));
+function updateRain(dt) {
+  const raining = clouds.filter((c) => c.rain > 0);
+  const want = G.storm > 0.3 ? Math.round(RAIN_N * Math.min(1, G.storm * 1.2)) : raining.length * 150;
+  for (let i = 0; i < RAIN_N; i++) {
+    const d = drops[i];
+    if (d.on && d.y < SEA) { if (Math.random() < 0.04) ripple(d.x, d.z, 0.18, 0.5); d.on = false; }
+    if (!d.on && i < want) {
+      if (G.storm > 0.3) { d.y = rand(3.2, 4.6); const w = chordAt(d.y) - 0.5; d.x = rand(-HALF_X + 0.5, HALF_X - 0.5); d.z = rand(-w, w) * 0.9; }
+      else { const c = raining[i % raining.length]; d.x = c.g.position.x + rand(-0.7, 0.7); d.z = c.g.position.z + rand(-0.4, 0.4); d.y = c.g.position.y - rand(0.1, 0.6); }
+      d.on = true;
+    }
+    if (d.on) { d.y -= d.v * dt; d.x -= dt * G.storm * 1.4; }
+    const j = i * 6, y = d.on ? d.y : -99;
+    rainPos[j] = d.x; rainPos[j + 1] = y; rainPos[j + 2] = d.z;
+    rainPos[j + 3] = d.x + G.storm * 0.06; rainPos[j + 4] = y + 0.24; rainPos[j + 5] = d.z;
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+}
+
+// 閃電
+const boltGeo = new THREE.BufferGeometry(); boltGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3), 3));
+const bolt = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: '#eef4ff', transparent: true, opacity: 0 }));
+bolt.frustumCulled = false; scene.add(bolt);
+function strike() {
+  G.flash = 1;
+  const p = boltGeo.attributes.position, x0 = rand(-8, 8), z0 = rand(-1.5, 1.5);
+  for (let k = 0; k < 8; k++) p.setXYZ(k, x0 + rand(-0.35, 0.35) * (k ? 1 : 0), lerp(4, SEA, k / 7), z0 + rand(-0.3, 0.3));
+  p.needsUpdate = true; bolt.material.opacity = 1;
+  setTimeout(() => Sound.play('thunder'), rand(250, 900));
+}
+
+// 流星（夜晚）
+const meteors = Array.from({ length: 3 }, () => {
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+  const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#fff8e0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending }));
+  l.frustumCulled = false; scene.add(l);
+  return { l, x: 0, y: 0, z: 0, life: 0 };
+});
+function updateMeteors(dt) {
+  if (G.day < 0.4 && G.storm < 0.3 && Math.random() < dt * 0.25) {
+    const m = meteors.find((o) => o.life <= 0);
+    if (m) { m.x = rand(-6, 10); m.y = rand(4, 5.2); m.z = rand(-1.6, 1.2); m.life = 0.7; }
+  }
+  for (const m of meteors) {
+    if (m.life <= 0) { m.l.material.opacity = 0; continue; }
+    m.life -= dt; m.x -= dt * 7; m.y -= dt * 1.8;
+    const p = m.l.geometry.attributes.position;
+    p.setXYZ(0, m.x, m.y, m.z); p.setXYZ(1, m.x + 1.1, m.y + 0.28, m.z); p.needsUpdate = true;
+    m.l.material.opacity = clamp(m.life / 0.7, 0, 1);
+  }
+}
+
+// ───────────── 海鷗、海豚、跳魚 ─────────────
+const gulls = [];
+for (let i = 0; i < 3; i++) {
+  const g = new THREE.Group();
+  mesh(boxGeo(0.16, 0.05, 0.06), mat('#ffffff'), 0, 0, 0, g);
+  mesh(boxGeo(0.04, 0.03, 0.03), mat('#f0a030'), 0.1, 0, 0, g);
+  const wings = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.z = s * 0.03; mesh(boxGeo(0.07, 0.012, 0.22), mat('#f4f4f4'), 0, 0, s * 0.11, p); g.add(p); return p; });
+  scene.add(g);
+  gulls.push({ g, wings, a: rand(TAU), r: rand(3.5, 6), h: rand(2.6, 3.3), sp: rand(0.25, 0.4) * (i % 2 ? 1 : -1), cx: rand(-2, 2), away: 0 });
+}
+function updateGulls(dt) {
+  const away = G.day < 0.5 || G.storm > 0.4;
+  for (const b of gulls) {
+    b.away = clamp(b.away + (away ? dt : -dt) * 0.5, 0, 1);
+    b.a += b.sp * dt;
+    const x = b.cx + Math.cos(b.a) * b.r, z = Math.sin(b.a) * b.r * 0.45, y = b.h + Math.sin(G.t * 1.3 + b.r) * 0.12 + b.away * 3;
+    b.g.position.set(x, y, z);
+    b.g.rotation.y = -(b.a + (b.sp > 0 ? Math.PI / 2 : -Math.PI / 2));
+    b.g.visible = b.away < 0.98;
+    const f = Math.sin(G.t * 9 + b.r * 3) * 0.6;
+    b.wings[0].rotation.x = f; b.wings[1].rotation.x = -f;
+  }
+  if (!away && Math.random() < dt * 0.04) Sound.play('gull');
+}
+
+const dolphins = [];
+function makeDolphin() {
+  const g = new THREE.Group();
+  mesh(boxGeo(0.46, 0.13, 0.13), mat('#7f93b0'), 0, 0, 0, g);
+  mesh(boxGeo(0.34, 0.05, 0.11), mat('#e2eaf2'), 0.02, -0.06, 0, g);
+  mesh(boxGeo(0.1, 0.12, 0.03), mat('#5a6a82'), -0.02, 0.1, 0, g);
+  mesh(boxGeo(0.06, 0.03, 0.22), mat('#5a6a82'), -0.25, 0, 0, g);
+  mesh(boxGeo(0.12, 0.06, 0.06), mat('#7f93b0'), 0.27, -0.02, 0, g);
+  g.visible = false; scene.add(g);
+  return { g, t: 0, leaps: 0, x: 0, z: 0, a: 0, active: false };
+}
+for (let i = 0; i < 2; i++) dolphins.push(makeDolphin());
+function spawnDolphins(near) {
+  for (let tries = 0; tries < 40; tries++) {
+    const x = near ? near.x + rand(-3, 3) : rand(-8, 8), z = near ? near.z + rand(-2, 2) : rand(-4.6, 4.6) * (Math.random() < 0.5 ? 1 : -1);
+    if (!seaFree(x, z, 0.9)) continue;
+    const a = rand(TAU);
+    dolphins.forEach((d, i) => Object.assign(d, { active: true, t: -i * 0.45, leaps: 0, x: x - Math.cos(a) * i * 0.5, z: z - Math.sin(a) * i * 0.5, a }));
+    Sound.play('dolphin'); remember('瓶子裡的海豚剛跳出水面');
+    return true;
+  }
+  return false;
+}
+function updateDolphins(dt) {
+  for (const d of dolphins) {
+    if (!d.active) continue;
+    d.t += dt;
+    const LEAP = 1.1, GAP = 0.7, cyc = LEAP + GAP, u = d.t % cyc;
+    if (d.t < 0) continue;
+    d.x += Math.cos(d.a) * dt * 1.4; d.z += Math.sin(d.a) * dt * 1.4;
+    if (!seaFree(d.x + Math.cos(d.a) * 0.8, d.z + Math.sin(d.a) * 0.8, 0.5)) d.a += dt * 2.5;
+    if (u < LEAP) {
+      const k = u / LEAP;
+      if (!d.g.visible) { d.g.visible = true; ripple(d.x, d.z, 0.4); burst(P, d.x, SEA + 0.05, d.z, 8, ['#ffffff', '#c8ecff'], 0.5, 1.6, 0.6, 5); }
+      d.g.position.set(d.x, SEA + Math.sin(k * Math.PI) * 0.75 - 0.05, d.z);
+      d.g.rotation.set(0, -d.a, lerp(0.9, -0.9, k));
+    } else if (d.g.visible) {
+      d.g.visible = false; ripple(d.x, d.z, 0.5); Sound.play('splash', 0.08);
+      burst(P, d.x, SEA + 0.05, d.z, 10, ['#ffffff', '#c8ecff'], 0.6, 1.8, 0.7, 5);
+      if (++d.leaps >= 4) d.active = false;
+    }
+  }
+}
+const fishes = [];
+function fishJump(x, z) {
+  const m = mesh(boxGeo(0.14, 0.06, 0.04), mat(pick(['#ffb040', '#d8e4f0', '#ff7a5c'])), x, SEA, z, scene);
+  fishes.push({ m, t: 0, x, z, a: rand(TAU) });
+  ripple(x, z, 0.3); Sound.play('plop');
+}
+function updateFish(dt) {
+  for (let i = fishes.length - 1; i >= 0; i--) {
+    const f = fishes[i]; f.t += dt;
+    const k = f.t / 0.8;
+    if (k >= 1) { ripple(f.x + Math.cos(f.a) * 0.5, f.z + Math.sin(f.a) * 0.5, 0.25); scene.remove(f.m); fishes.splice(i, 1); continue; }
+    f.m.position.set(f.x + Math.cos(f.a) * 0.5 * k, SEA + Math.sin(k * Math.PI) * 0.45, f.z + Math.sin(f.a) * 0.5 * k);
+    f.m.rotation.set(0, -f.a, lerp(1, -1, k));
+  }
+}
+
+// ───────────── 小船：可以掌舵 ─────────────
+function seaFree(x, z, margin = 0.45) {
+  if (Math.abs(x) > HALF_X - 0.6 || Math.abs(z) > SEA_HALF_Z - margin) return false;
+  if (levelAt(x, z) >= 0) return false;
+  if (Math.abs(x - DOCK.x) < 0.45 && z > DOCK.z0 - 0.2 && z < DOCK.z1 + 0.25) return false;
+  return true;
+}
+const boatLight = new THREE.PointLight('#ffd56a', 0, 3, 2);
+const Boat = { g: new THREE.Group(), x: DOCK.x + 1.3, z: DOCK.z1 - 0.45, a: 0, speed: 0, auto: null, wake: 0 };
+{
+  const g = Boat.g;
+  const hullGeo = new THREE.BoxGeometry(1.5, 0.32, 0.62, 6, 1, 1);
+  const p = hullGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i); let z = p.getZ(i);
+    const t = clamp((x - 0.2) / 0.55, 0, 1);
+    z *= 1 - t * t * 0.92; if (y < 0) z *= 0.72; if (x < -0.6) z *= 0.94;
+    p.setZ(i, z);
+  }
+  hullGeo.computeVertexNormals();
+  mesh(hullGeo, mat('#a8743e'), 0, 0.12, 0, g);
+  mesh(boxGeo(1.05, 0.04, 0.46), mat('#c89a5a'), -0.12, 0.27, 0, g);
+  mesh(boxGeo(0.26, 0.12, 0.42), mat('#6a3e1e'), -0.55, 0.32, 0, g);
+  mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.3, 6), mat('#5a3a20'), 0.05, 0.9, 0, g);
+  const sailGeo = new THREE.PlaneGeometry(0.72, 0.95, 4, 4), sp = sailGeo.attributes.position;
+  for (let i = 0; i < sp.count; i++) sp.setZ(i, Math.sin((sp.getX(i) / 0.72 + 0.5) * Math.PI) * 0.1);
+  sailGeo.computeVertexNormals();
+  const sail = mesh(sailGeo, mat('#f4f0e6', { side: THREE.DoubleSide }), -0.32, 0.86, 0, g);
+  sail.castShadow = true;
+  mesh(new THREE.PlaneGeometry(0.22, 0.12), mat('#e2504c', { side: THREE.DoubleSide }), 0.16, 1.5, 0, g);
+  const lamp = new THREE.Mesh(boxGeo(0.07), new THREE.MeshBasicMaterial({ color: '#ffd56a' })); lamp.position.set(0.66, 0.36, 0); g.add(lamp);
+  boatLight.position.set(0.66, 0.5, 0); g.add(boatLight);
+  scene.add(interactive(g, 'boat', '小船<small>掌舵</small>'));
+}
+function updateBoat(dt) {
+  let steer = 0, thr = 0;
+  const k = G.keys;
+  if (G.steer && free()) { steer = (k.right ? 1 : 0) - (k.left ? 1 : 0); thr = (k.up ? 1 : 0) - (k.down ? 1 : 0); }
+  if ((steer || thr) && Boat.auto) Boat.auto = null;
+  if (Boat.auto && !steer && !thr) {
+    const dx = Boat.auto.x - Boat.x, dz = Boat.auto.z - Boat.z, d = Math.hypot(dx, dz);
+    if (d < 0.5) Boat.auto = null;
+    else { let ad = Math.atan2(dz, dx) - Boat.a; ad = Math.atan2(Math.sin(ad), Math.cos(ad)); steer = clamp(ad * 2, -1, 1); thr = Math.abs(ad) < 1.4 ? (d < 1.5 ? 0.45 : 1) : 0.25; }
+  }
+  Boat.a += steer * 1.5 * dt * clamp(Math.abs(Boat.speed) / 0.7, 0.3, 1);
+  if (thr > 0) Boat.speed = Math.min(1.8 * thr, Boat.speed + 1.2 * dt);
+  else if (thr < 0) Boat.speed = Math.max(-0.5, Boat.speed - 1.6 * dt);
+  else Boat.speed *= 1 - 0.8 * dt;
+  const cs = Math.cos(Boat.a), sn = Math.sin(Boat.a);
+  const nx = Boat.x + cs * Boat.speed * dt, nz = Boat.z + sn * Boat.speed * dt;
+  if ([0, 0.75, -0.65].every((f) => seaFree(nx + cs * f, nz + sn * f))) { Boat.x = nx; Boat.z = nz; }
+  else if (Math.abs(Boat.speed) > 0.05) {
+    if (Math.abs(Boat.speed) > 0.6) { Sound.play('bump'); burst(P, Boat.x + cs * 0.7, SEA + 0.1, Boat.z + sn * 0.7, 10, '#ffffff', 0.6, 1.5, 0.6, 5); }
+    Boat.speed *= -0.3; Boat.auto = null;
+  }
+  const y = seaY(Boat.x, Boat.z, G.t);
+  const fy = seaY(Boat.x + cs * 0.6, Boat.z + sn * 0.6, G.t), by = seaY(Boat.x - cs * 0.6, Boat.z - sn * 0.6, G.t);
+  const ly = seaY(Boat.x - sn * 0.3, Boat.z + cs * 0.3, G.t), ry = seaY(Boat.x + sn * 0.3, Boat.z - cs * 0.3, G.t);
+  Boat.g.position.set(Boat.x, y - 0.05, Boat.z);
+  Boat.g.rotation.set(Math.atan2(ly - ry, 0.6) * 0.8 + Math.sin(G.t * 2.3) * 0.02 * (1 + G.storm * 4), -Boat.a, Math.atan2(fy - by, 1.2), 'YXZ');
+  Boat.wake += dt;
+  if (Math.abs(Boat.speed) > 0.3 && Boat.wake > 0.06) {
+    Boat.wake = 0;
+    for (const s of [-1, 1]) P.spawn(Boat.x - cs * 0.7 - sn * s * 0.2, y + 0.02, Boat.z - sn * 0.7 + cs * s * 0.2, -cs * 0.2 - sn * s * 0.3, 0.1, -sn * 0.2 + cs * s * 0.3, rand(0.6, 1.1), '#eefaff', 0.2, 1);
+  }
+  Sound.amb('wind', G.storm * 0.14 + (G.steer ? clamp(Math.abs(Boat.speed) / 1.8, 0, 1) * 0.06 : 0));
+}
+
+// ───────────── 寵物：體素版的貓咪、狐狸、薩摩耶 ─────────────
+function makePetMesh(kind) {
+  const pal = {
+    cat: { body: '#f0a040', dark: '#c86f22', light: '#fff4e0', leg: '#f0a040', nose: '#ff8fa3' },
+    fox: { body: '#e8662a', dark: '#3a2620', light: '#fff7ec', leg: '#3a2620', nose: '#1e1412' },
+    sam: { body: '#f6f4f0', dark: '#cfc8bc', light: '#ffffff', leg: '#ece8e0', nose: '#1e1a1a' },
+  }[kind];
+  const root = new THREE.Group(), inner = new THREE.Group(); root.add(inner);
+  const box = (w, h, d, col, x, y, z, parent = inner) => mesh(boxGeo(w, h, d), mat(col), x, y, z, parent);
+  const big = kind === 'sam';
+  const bw = big ? 0.42 : 0.36, bh = big ? 0.22 : 0.17, bd = big ? 0.24 : 0.19, hip = big ? 0.15 : 0.13;
+  box(bw, bh, bd, pal.body, 0, hip + bh / 2, 0);
+  if (kind === 'cat') for (const sx of [-0.09, 0.03]) box(0.045, 0.02, bd + 0.006, pal.dark, sx, hip + bh + 0.002, 0);
+  if (kind === 'fox') box(0.1, bh * 0.8, bd * 0.9, pal.light, bw / 2 - 0.04, hip + bh * 0.42, 0);
+  if (big) box(0.17, 0.25, 0.3, pal.light, bw / 2 - 0.06, hip + bh * 0.72, 0);
+  const head = new THREE.Group(); head.position.set(bw / 2 + 0.02, hip + bh + 0.06, 0); inner.add(head);
+  const hs = big ? 0.22 : 0.19, snout = kind === 'fox' ? 0.12 : 0.06;
+  box(hs, hs * 0.9, hs, pal.body, 0, 0, 0, head);
+  box(snout, 0.07, 0.1, kind === 'fox' ? pal.body : pal.light, hs / 2 + snout / 2 - 0.01, -0.04, 0, head);
+  box(0.03, 0.03, 0.03, pal.nose, hs / 2 + snout - 0.005, -0.02, 0, head);
+  for (const s of [-1, 1]) {
+    box(0.025, 0.035, 0.025, '#1a1412', hs / 2 + 0.003, 0.02, s * hs * 0.26, head);
+    box(0.05, kind === 'fox' ? 0.11 : 0.07, 0.05, pal.body, -0.02, hs * 0.45 + 0.04, s * hs * 0.3, head);
+    if (kind === 'fox') box(0.052, 0.035, 0.052, pal.dark, -0.02, hs * 0.45 + 0.09, s * hs * 0.3, head);
+  }
+  if (big) box(0.035, 0.05, 0.04, '#ff7a8a', hs / 2 + 0.03, -0.085, 0, head);
+  const legs = [];
+  for (const [lx, lz] of [[bw / 2 - 0.06, -bd / 2 + 0.04], [bw / 2 - 0.06, bd / 2 - 0.04], [-bw / 2 + 0.06, -bd / 2 + 0.04], [-bw / 2 + 0.06, bd / 2 - 0.04]]) {
+    const piv = new THREE.Group(); piv.position.set(lx, hip, lz); inner.add(piv);
+    box(0.055, hip, 0.055, pal.leg, 0, -hip / 2, 0, piv);
+    if (kind === 'cat') box(0.06, 0.03, 0.06, pal.light, 0.005, -hip + 0.015, 0, piv);
+    legs.push(piv);
+  }
+  const tail = new THREE.Group(); tail.position.set(-bw / 2, hip + bh * 0.8, 0); inner.add(tail);
+  if (kind === 'cat') { box(0.05, 0.05, 0.05, pal.body, -0.03, 0.03, 0, tail); box(0.05, 0.12, 0.05, pal.body, -0.06, 0.11, 0, tail); box(0.05, 0.05, 0.05, pal.dark, -0.06, 0.19, 0, tail); }
+  if (kind === 'fox') { box(0.2, 0.11, 0.11, pal.body, -0.1, -0.02, 0, tail); box(0.08, 0.1, 0.1, pal.light, -0.23, -0.03, 0, tail); tail.rotation.z = 0.2; }
+  if (big) box(0.15, 0.15, 0.17, pal.light, 0.03, 0.1, 0, tail);
+  root.scale.setScalar(1.15);
+  return { root, inner, head, legs, tail, hip };
+}
+const PET_INFO = {
+  cat: { name: '貓咪', speed: 0.45, sound: 'meow' },
+  fox: { name: '狐狸', speed: 0.55, sound: 'yip' },
+  sam: { name: '薩摩耶', speed: 0.6, sound: 'woof' },
+};
+function walkable(x, z) {
+  const k = cellIndex(x, z);
+  if (k < 0) return false;
+  const kind = Land.kind[k], lv = Land.lv[k];
+  if (lv < 1 || lv > 3 || (kind !== K.GRASS && kind !== K.SAND)) return false;
+  for (const b of BLOCK) if ((x - b.x) ** 2 + (z - b.z) ** 2 < b.r * b.r) return false;
+  return true;
+}
+function clearPath(x0, z0, x1, z1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.15);
+  for (let i = 1; i <= n; i++) if (!walkable(lerp(x0, x1, i / n), lerp(z0, z1, i / n))) return false;
+  return true;
+}
+function findWalkable(x, z, maxR = 1.6) {
+  for (let r = 0; r <= maxR; r += 0.12) for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * TAU + r * 3, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+    if (walkable(px, pz)) return { x: px, z: pz };
+  }
+  return { x, z };
+}
+class Pet {
+  constructor(kind, spot, i) {
+    Object.assign(this, PET_INFO[kind]);
+    this.kind = kind; this.x = spot.x; this.z = spot.z; this.y = topAt(spot.x, spot.z); this.a = rand(TAU);
+    this.state = 'idle'; this.timer = rand(1, 3); this.tx = this.x; this.tz = this.z; this.walkT = 0; this.hop = 0;
+    this.sleeping = false; this.zzz = 0; this.restAt = null; this.goDock = 0; this.pending = null;
+    this.m = makePetMesh(kind);
+    this.m.root.userData.pet = this;
+    scene.add(interactive(this.m.root, 'pet', `${this.name}<small>點一下聊天</small>`));
+    const fa = (i / 3) * TAU + 0.6;
+    this.fireSpot = findWalkable(FIRE.x + Math.cos(fa) * 0.75, FIRE.z + Math.sin(fa) * 0.6, 1);
+    this.porch = findWalkable(HOUSE.x + (i - 1) * 0.35, HOUSE.z + 0.9, 1);
+    this.dockSpot = findWalkable(DOCK.x + (i - 1) * 0.3, DOCK.z0 - 0.3, 1.2);
+  }
+  moveTo(tx, tz, sp, dt) {
+    const dx = tx - this.x, dz = tz - this.z, d = Math.hypot(dx, dz);
+    if (d < 0.05) return true;
+    const st = Math.min(d, sp * dt);
+    this.x += (dx / d) * st; this.z += (dz / d) * st;
+    this.turnTo(Math.atan2(dz, dx), dt);
+    this.walkT += dt * sp * 22; this.moving = true;
+    return d < 0.08;
+  }
+  turnTo(a, dt) { let d = a - this.a; d = Math.atan2(Math.sin(d), Math.cos(d)); this.a += d * Math.min(1, dt * 8); }
+  update(dt) {
+    this.moving = false;
+    const night = G.day < 0.45;
+    if (this.state === 'chat') {
+      this.sleeping = false;
+      this.turnTo(Math.atan2(camera.position.z - this.z, camera.position.x - this.x), dt);
+    } else {
+      let goal = null, sleepThere = false, face = null;
+      if (this.restAt) { goal = this.restAt; sleepThere = true; face = FIRE; }
+      else if (night && G.fireLit) { goal = this.fireSpot; sleepThere = true; face = FIRE; }
+      else if (G.storm > 0.5 && this.kind === 'cat') { goal = this.porch; sleepThere = true; face = { x: this.porch.x, z: this.porch.z + 3 }; }
+      else if (this.goDock > 0) { this.goDock -= dt; goal = this.dockSpot; face = { x: this.dockSpot.x, z: this.dockSpot.z + 3 }; }
+      if (goal) {
+        if (Math.hypot(goal.x - this.x, goal.z - this.z) > 0.08) { this.sleeping = false; this.moveTo(goal.x, goal.z, this.speed * 1.3, dt); }
+        else {
+          if (face) this.turnTo(Math.atan2(face.z - this.z, face.x - this.x), dt);
+          if (sleepThere && !this.sleeping) { this.sleeping = true; this.zzz = 1; }
+        }
+        this.state = 'idle'; this.timer = rand(1, 2);
+      } else {
+        if (this.sleeping && this.state !== 'nap') this.sleeping = false;
+        this.timer -= dt;
+        if (this.state === 'idle' && this.timer <= 0) {
+          if (Math.random() < 0.12) { this.state = 'nap'; this.sleeping = true; this.timer = rand(8, 14); this.zzz = 1; }
+          else for (let t = 0; t < 12; t++) {
+            const tx = this.x + rand(-2.4, 2.4), tz = this.z + rand(-1.6, 1.6);
+            if (walkable(tx, tz) && clearPath(this.x, this.z, tx, tz)) { this.tx = tx; this.tz = tz; this.state = 'walk'; break; }
+          }
+          if (this.state === 'idle') this.timer = rand(1, 2.5);
+        } else if (this.state === 'walk') {
+          if (this.moveTo(this.tx, this.tz, this.speed, dt)) { this.state = 'idle'; this.timer = rand(1.5, 4); }
+        } else if (this.state === 'nap' && this.timer <= 0) { this.state = 'idle'; this.sleeping = false; this.timer = 1; }
+      }
+    }
+    // 姿勢
+    this.y = lerp(this.y, topAt(this.x, this.z), Math.min(1, dt * 10));
+    this.hop = Math.max(0, this.hop - dt * 2.5);
+    const m = this.m, swing = this.moving ? Math.sin(this.walkT) * 0.7 : 0;
+    m.legs.forEach((l, i) => { l.visible = !this.sleeping; l.rotation.z = (i === 0 || i === 3 ? 1 : -1) * swing; });
+    m.inner.position.y = this.sleeping ? -m.hip + 0.02 : (this.moving ? Math.abs(Math.sin(this.walkT)) * 0.02 : 0);
+    m.head.rotation.z = this.sleeping ? -0.3 : Math.sin(G.t * 1.7 + this.x) * 0.06;
+    m.tail.rotation.y = Math.sin(G.t * (this.state === 'chat' ? 8 : 3)) * (this.state === 'chat' ? 0.5 : 0.25);
+    m.root.position.set(this.x, this.y + Math.sin(this.hop * Math.PI) * 0.25, this.z);
+    m.root.rotation.y = -this.a;
+    if (this.sleeping) {
+      this.zzz -= dt;
+      if (this.zzz <= 0) { this.zzz = 2.2; P.spawn(this.x, this.y + 0.35, this.z, 0.05, 0.25, 0, 1.6, '#9ab8ff'); }
+    }
+  }
+  get headPos() { return new THREE.Vector3(this.x, this.y + 0.55, this.z); }
+}
+const pets = ['cat', 'fox', 'sam'].map((k, i) => new Pet(k, findWalkable([HOUSE.x + 1.2, FIRE.x - 0.8, DOCK.x + 0.4][i], [HOUSE.z + 0.9, FIRE.z + 0.6, DOCK.z0 - 0.5][i], 1.5), i));
+
+// ───────────── 環境更新：日夜、暴風雨、燈光 ─────────────
+let rainLocal = 0;
+function updateEnv(dt) {
+  G.day += (G.dayTarget - G.day) * Math.min(1, dt * 0.8);
+  G.storm += (G.stormTarget - G.storm) * Math.min(1, dt * 0.6);
+  const d = G.day, s = G.storm, n = 1 - d;
+  G.flash = Math.max(0, G.flash - dt * 3.2);
+  G.bellT = Math.max(0, G.bellT - dt * 0.2);
+  G.beamBoost = Math.max(0, G.beamBoost - dt * 0.4);
+  bg.copy(C.bgNight).lerp(C.bgDay, d).lerp(C.bgStorm, s * 0.45);
+  scene.fog.color.copy(bg);
+  hemi.color.copy(C.hemiNight).lerp(C.hemiDay, d);
+  hemi.groundColor.copy(C.groundNight).lerp(C.groundDay, d);
+  hemi.intensity = lerp(0.4, 0.72, d) * (1 - 0.4 * s) + G.flash * 1.4;
+  sun.color.copy(C.moon).lerp(C.sunDay, d);
+  sun.intensity = lerp(0.4, 1.2, d) * (1 - 0.55 * s);
+  sun.position.set(lerp(7, -9, d), lerp(13, 15, d), lerp(-3, 10, d));
+  windowMat.emissiveIntensity = n * 1.5 + G.bellT * 1.5;
+  houseLight.intensity = n * 1.0 + G.bellT;
+  lampMat.color.copy(C.lampDay).lerp(C.lampNight, n);
+  lhLight.intensity = n * 1.4 + G.beamBoost * 1.5;
+  beamMat.opacity = n * 0.13 + G.beamBoost * 0.18 + s * 0.04;
+  beamPivot.rotation.y += dt * (0.8 + G.beamBoost * 2);
+  starMat.opacity = n * (1 - s);
+  cloudMat.color.copy(C.white).lerp(C.stormCloud, s);
+  cloudMat.emissiveIntensity = lerp(0.04, 0.16, d) * (1 - s);
+  oceanMat.color.copy(C.white).lerp(C.stormSea, s * 0.7);
+  boatLight.intensity = n * 0.9;
+  for (const f of flames) f.visible = G.fireLit;
+  if (G.fireLit) {
+    const fl = 0.85 + Math.sin(G.t * 13) * 0.08 + Math.sin(G.t * 29) * 0.05;
+    fireLight.intensity = (0.5 + n * 1.3) * fl;
+    flames.forEach((f, i) => { f.scale.y = 0.8 + Math.sin(G.t * (9 + i * 4) + i) * 0.25; f.rotation.y = G.t * (1 + i); });
+    if (Math.random() < dt * 5) PG.spawn(FIRE.x + rand(-0.08, 0.08), fire.position.y + 0.3, FIRE.z + rand(-0.08, 0.08), rand(-0.05, 0.05), rand(0.4, 0.8), rand(-0.05, 0.05), rand(0.6, 1.2), pick(['#ffd040', '#ff8a30']), -0.1, 0.4);
+  } else fireLight.intensity = 0;
+  bloom.strength = lerp(0.95, 0.32, d) + s * 0.12;
+  bloom.threshold = lerp(0.5, 0.82, d);
+  bolt.material.opacity = Math.max(0, bolt.material.opacity - dt * 6);
+  finalPass.uniforms.flash.value = G.flash * 0.16;
+  finalPass.uniforms.time.value = G.t % 100;
+  if (s > 0.6 && Math.random() < dt * 0.14) strike();
+  // 雨停了，白天就出彩虹
+  if (G.stormTarget === 0 && s > 0.2 && s < 0.25 && d > 0.6 && G.rainbow <= 0) { G.rainbow = 24; Sound.play('sparkle'); toast('🌈 雨停了，瓶子裡掛起一道彩虹'); remember('暴風雨剛停，瓶子裡出現彩虹'); }
+  G.rainbow = Math.max(0, G.rainbow - dt);
+  const rb = clamp(Math.min(G.rainbow / 3, (24 - G.rainbow) / 3), 0, 1) * d;
+  rainbow.children.forEach((a) => { a.material.opacity = rb * 0.42; });
+  // 雲飄、局部小雨
+  rainLocal = 0;
+  for (const c of clouds) {
+    c.g.position.x = c.x0 + Math.sin(G.t * 0.05 + c.ph) * 1.4;
+    c.g.position.y += Math.sin(G.t * 0.5 + c.ph) * 0.0008;
+    if (c.rain > 0) { c.rain -= dt; rainLocal = 1; if (c.rain <= 0 && G.day > 0.6 && Math.random() < 0.5 && G.rainbow <= 0) { G.rainbow = 20; toast('🌈 小雨停了，出現一道小彩虹'); } }
+  }
+  // 營火、瀑布、炊煙、螢火蟲
+  if (Math.random() < dt * 1.6) P.spawn(HOUSE.x + 0.34, house.position.y + 1.65, HOUSE.z - 0.16, rand(0.05, 0.15), rand(0.25, 0.4), rand(-0.05, 0.05), rand(2, 3.4), pick(['#d8d8d8', '#c4c4c4', '#e8e8e8']), -0.02, 0.2);
+  if (Math.random() < dt * 8) P.spawn(WF.wfX + rand(-0.3, 0.3), wfBot + 0.1, WF.edgeZ + rand(0.1, 0.5), rand(-0.2, 0.2), rand(0.2, 0.5), rand(0, 0.25), rand(0.5, 1), pick(['#ffffff', '#e8f8ff']), 0.6, 0.5);
+  if (n > 0.5 && Math.random() < dt * 6) {
+    const x = rand(-5.5, 5.5), z = rand(-3, 3);
+    if (kindAt(x, z) === K.GRASS || kindAt(x, z) === K.PLAT) PG.spawn(x, topAt(x, z) + rand(0.15, 0.5), z, rand(-0.1, 0.1), rand(-0.04, 0.08), rand(-0.1, 0.1), rand(2, 3.5), '#e8ff70', 0, 0.2);
+  }
+  // 聲音
+  Sound.setMood(d < 0.5 ? 'night' : 'day');
+  Sound.amb('rain', s * 0.24 + rainLocal * 0.08);
+  Sound.amb('fall', clamp(1 - camera.position.distanceTo(_v.set(WF.wfX, 0, WF.edgeZ)) / 30, 0, 1) * 0.16);
+  if (n > 0.6 && Math.random() < dt * 0.9) Sound.play('cricket');
+  if (d > 0.6 && s < 0.3 && Math.random() < dt * 0.12) Sound.play('bird');
+  if (G.fireLit && Math.random() < dt * 2) Sound.play('crackle');
+  $('b-day').querySelector('.ic').textContent = G.dayTarget ? '🌙' : '☀️';
+  $('b-day').querySelector('.lb').textContent = G.dayTarget ? '夜晚' : '白天';
+  $('b-storm').classList.toggle('on', !!G.stormTarget);
+}
+
+// ───────────── 互動 ─────────────
+function ringBell() {
+  Sound.play('bell'); G.bellT = 1;
+  burst(P, HOUSE.x + 0.34, house.position.y + 1.65, HOUSE.z - 0.16, 10, ['#e8e8e8', '#d0d0d0'], 0.2, 0.5, 2, -0.05);
+  const cat = pets[0];
+  if (cat.state !== 'chat') { cat.goDock = 0; cat.restAt = null; cat.state = 'walk'; cat.tx = cat.porch.x; cat.tz = cat.porch.z; cat.sleeping = false; setTimeout(() => Sound.play('meow'), 700); }
+  toast('🔔 叮咚～屋裡沒人，貓咪聽到鈴聲跑回家了');
+  remember('玩家剛按了小木屋的門鈴');
+}
+function toggleFire() {
+  G.fireLit = !G.fireLit;
+  if (G.fireLit) { Sound.play('ignite'); burst(PG, FIRE.x, fire.position.y + 0.2, FIRE.z, 18, ['#ffd040', '#ff8a30'], 0.4, 1.2, 1, -0.2); toast('🔥 營火燒起來了，晚上動物們會聚過來'); }
+  else { Sound.play('splash', 0.15); burst(P, FIRE.x, fire.position.y + 0.2, FIRE.z, 14, ['#9a9a9a', '#c8c8c8'], 0.2, 0.6, 2, -0.05); toast('營火熄滅了'); }
+  remember(G.fireLit ? '玩家剛點燃營火' : '玩家剛熄掉營火');
+}
+function lighthouseClick() {
+  Sound.play('foghorn'); G.beamBoost = 1;
+  toast(spawnDolphins() ? '🗼 燈塔的光掃過海面…海豚跳出來了！' : '🗼 燈塔亮了起來，海面一片平靜');
+  remember('玩家剛點亮燈塔');
+}
+function shakeTree(t) {
+  t.shake = 1; Sound.play('leaves');
+  for (let i = 0; i < 12; i++) P.spawn(t.x + rand(-0.4, 0.4), t.g.position.y + rand(0.8, 1.4), t.z + rand(-0.4, 0.4), rand(-0.3, 0.3), rand(0, 0.3), rand(-0.3, 0.3), rand(1.2, 2.2), pick(['#62bb46', '#8fdc5a', '#4a9c3a']), 0.5, 1.5);
+  if (Math.random() < 0.4) { Sound.play('bird'); burst(P, t.x, t.g.position.y + 1.4, t.z, 3, '#ffffff', 1.2, 1.2, 1.5, -0.4); toast('🐦 幾隻小鳥從樹上飛走了'); }
+}
+function cloudRain(c) {
+  if (G.storm > 0.5) { toast('⛈️ 暴風雨已經在下了'); return; }
+  c.rain = 9; toast('🌧️ 這朵雲下起了小雨'); Sound.play('splash', 0.06);
+  remember('有一朵雲被玩家戳了一下，下起小雨');
+}
+function waterfallClick() {
+  Sound.play('splash', 0.3);
+  burst(P, WF.wfX, wfBot + 0.15, WF.edgeZ + 0.3, 24, ['#ffffff', '#c8ecff', '#9ad8f4'], 0.8, 2, 0.8, 5);
+  toast(pick(['💦 瀑布的水好清涼！', '💦 水花濺得到處都是', '💦 水潭裡有小魚游過']));
+  const sam = pets[2];
+  if (sam.state !== 'chat' && Math.hypot(sam.x - WF.wfX, sam.z - WF.pond.z) < 3) { sam.hop = 1; setTimeout(() => Sound.play('woof'), 500); }
+}
+function setSteer(on) {
+  if (on === G.steer) return;
+  if (on && (G.breath || G.zen)) return;
+  G.steer = on;
+  $('b-steer').classList.toggle('on', on);
+  $('steer-hint').hidden = !on;
+  $('steer-hint').innerHTML = isTouch ? '點海面，小船就會開過去　再按 🧭 停船' : '<kbd>W</kbd><kbd>S</kbd> 加減速　<kbd>A</kbd><kbd>D</kbd> 轉舵　點海面自動航行　<kbd>Esc</kbd> 停船';
+  G.dolly = on ? 9.5 : G.baseDist;
+  if (on) { Sound.play('horn'); remember('玩家正開著小船在瓶子裡的海上航行'); }
+  else Boat.auto = null;
+}
+function onTap(x, y) {
+  if (!G.started || UI.dialogOpen) return;
+  if (G.zen) { Zen.toggle(false); return; }
+  if (G.breath || Paper.isOpen()) return;
+  const hit = pickAt(x, y, true);
+  if (Chat.isOpen() && (!hit || hit.act !== 'pet')) { Chat.close(); return; }
+  if (!hit) return;
+  const o = hit.obj;
+  switch (hit.act) {
+    case 'pet': Chat.open(o.userData.pet); break;
+    case 'house': ringBell(); break;
+    case 'fire': toggleFire(); break;
+    case 'lighthouse': lighthouseClick(); break;
+    case 'tree': shakeTree(o.userData.tree); break;
+    case 'cloud': cloudRain(o.userData.cloud); break;
+    case 'boat': setSteer(!G.steer); break;
+    case 'waterfall': waterfallClick(); break;
+    case 'sea':
+      ripple(hit.point.x, hit.point.z, 0.45);
+      if (G.steer) { Boat.auto = { x: hit.point.x, z: hit.point.z }; Sound.play('click'); }
+      else { Sound.play('plop'); if (Math.random() < 0.45 && seaFree(hit.point.x, hit.point.z, 0.3)) setTimeout(() => fishJump(hit.point.x + rand(-0.4, 0.4), hit.point.z + rand(-0.3, 0.3)), 300); }
+      break;
+  }
+}
+const raycaster = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+function pickAt(x, y, withSea) {
+  _ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(_ndc, camera);
+  const hits = raycaster.intersectObjects(withSea ? hoverables.concat(ocean) : hoverables, true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o && !o.userData.act) o = o.parent;
+    if (o) return { obj: o, act: o.userData.act, point: h.point };
+  }
+  return null;
+}
+
+// ───────────── 療癒：聊天（Claude 快速模型）、深呼吸、紙船、放空 ─────────────
+// AI：用 Claude Artifact 的 sample 能力，以玩家自己的 Claude 帳號產生台詞；不需要 API Key
+const AI = {
+  sample: null, state: 'loading',
+  async connect() {
+    try { AI.sample = window.claude?.use ? await window.claude.use('sample') : null; } catch (e) { AI.sample = null; }
+    AI.state = AI.sample ? 'ready' : 'off';
+    Chat.syncNote();
+  },
+};
+const PERSONA = {
+  cat: '橘色虎斑貓。有點傲嬌、其實很黏人；愛曬太陽、愛吃魚、討厭下雨。說話慵懶，句尾偶爾加「喵」。',
+  fox: '害羞又好奇的狐狸。喜歡探險、收集亮晶晶的貝殼；說話輕聲細語，熟了以後會分享小祕密。',
+  sam: '永遠開心的薩摩耶。熱情、樂觀、超愛被摸和玩水；講話很有活力，常用「！」，偶爾「汪」。',
+};
+const ACTIONS = ['none', 'hearts', 'wag', 'follow', 'sleep'];
+const CRISIS = /想死|自殺|不想活|活不下去|結束生命|傷害自己|自殘|輕生/;
+const bondWord = (b) => (b >= 90 ? '最好的朋友' : b >= 60 ? '好朋友' : b >= 30 ? '熟悉的朋友' : '剛認識不久');
+function bondUp(p, n) {
+  const before = G.bond[p.kind] || 0, after = clamp(before + n, 0, 100);
+  G.bond[p.kind] = after; store.set('bond', G.bond);
+  for (const [lv, msg] of [[30, '變熟了'], [60, '成為好朋友了'], [90, '成為最好的朋友了']]) if (before < lv && after >= lv) { toast(`💛 你和${p.name}${msg}`); Sound.play('chime'); }
+  if (Chat.pet === p) Chat.renderBond();
+}
+// 角色設定放在固定的第一段；會變的狀態放在最後一段
+function rulesFor(p) {
+  return `你在一款叫《瓶中小島》的療癒小遊戲裡，扮演島上的${p.name}。這座小島裝在一個玻璃瓶裡，瓶子放在一張木頭桌上；你知道這件事，覺得很平常，偶爾會提到瓶子外面的「大房間」。
+個性：${PERSONA[p.kind]}
+規則：
+1. 用台灣繁體中文回答，口語、溫柔，一到兩句，總共不超過 45 個字。
+2. 你是一隻動物，不是 AI 或助理：不提 AI、模型或遊戲規則；不說教，不給醫療、法律、理財建議。
+3. 可以在開頭用全形括號寫一個小動作，例如（尾巴輕輕搖）。
+4. 玩家說累、煩、難過時，先接住他的感受、陪著他，不要急著給建議。
+5. 如果玩家提到想傷害自己、不想活或身處危險，溫柔地請他現在就聯絡信任的人，或撥打 1925 安心專線（24 小時免付費）。
+6. 只回傳一個 JSON 物件：{"reply":"你要說的話","action":"none"}。action 只能是 none、hearts（撒嬌）、wag（開心跳一下）、follow（想去碼頭等玩家）、sleep（想睡覺）其中一個。`;
+}
+function situation(p) {
+  const part = G.day > 0.5 ? '白天' : '晚上';
+  const sky = G.storm > 0.5 ? '瓶子裡正在下暴風雨，又打雷又颳風' : rainLocal ? '有一朵雲在下小雨' : G.rainbow > 0 ? '天上掛著彩虹' : '天氣晴朗';
+  const where = Math.hypot(p.x - FIRE.x, p.z - FIRE.z) < 1.3 ? '營火旁邊' : Math.hypot(p.x - HOUSE.x, p.z - HOUSE.z) < 1.6 ? '小木屋旁邊' : kindAt(p.x, p.z) === K.SAND ? '沙灘上' : '草地上';
+  const b = G.bond[p.kind] || 0;
+  return [
+    `現在是${part}，${sky}${G.day < 0.5 && G.fireLit ? '，營火燒得正旺' : ''}。`,
+    `你在${where}${p.wasSleeping ? '，剛被叫醒' : ''}。`,
+    `你和玩家的關係：${bondWord(b)}（親密度 ${Math.round(b)}/100）。`,
+    `玩家的小船${G.steer ? '正在海上航行' : '停在碼頭邊'}。`,
+    G.recent.length ? `最近發生的事：${G.recent.join('；')}。` : '',
+  ].filter(Boolean).join('\n');
+}
+// 離線台詞：沒有 Claude 可用時，依關鍵字挑一句
+const OFFLINE = {
+  cat: {
+    tired: ['（跳上你的腿）累了就躺一下吧，我幫你暖腿，喵。', '（打了個大哈欠）那就一起睡個午覺好了。'],
+    sad: ['（用頭頂了頂你的手）……我在這裡，不會走開喵。', '（安靜地貼著你坐下）不想說也沒關係。'],
+    happy: ['（尾巴翹得高高的）哼，那就分我一點好心情喵。', '（瞇起眼睛）你開心的時候，聲音特別好聽。'],
+    food: ['（耳朵立刻豎起來）魚？哪裡有魚？喵！', '新鮮的魚最棒了，要分我喔。'],
+    hello: ['（伸了個懶腰）喵，你來啦。', '（尾巴勾了勾你的手指）今天也來看瓶子裡的我啦？'],
+    love: ['（假裝不在意，呼嚕聲卻停不下來）……喵。', '哼，我才沒有很喜歡你……再摸一下。'],
+    other: ['（歪著頭看你）喵？', '（翻了個身）陽光透過玻璃好暖，你也坐下來嘛。', '瓶子外面的大房間，今天也好安靜喵。'],
+  },
+  fox: {
+    tired: ['（把尾巴圍在你身邊）休息一下吧，海不會跑掉的。', '（小聲地）我幫你看著，你閉上眼睛一下。'],
+    sad: ['（輕輕靠過來）……我也常常一個人。現在有我陪你。', '（把撿到的貝殼放在你手心）這個給你，會好一點。'],
+    happy: ['（耳朵抖了抖）你笑起來，我也想跳一下。', '（繞著你轉了一圈）那今天要去燈塔探險嗎？'],
+    food: ['（鼻子動了動）……是魚的味道。', '我、我才沒有在等你餵我。'],
+    hello: ['（從草叢探出頭）……嗨。', '（小聲）你今天也來了。'],
+    love: ['（尾巴不小心搖得好快）……不要一直盯著我看啦。', '（把臉埋進尾巴裡）……謝謝你。'],
+    other: ['晚上燈塔亮起來的時候，玻璃會變成星星的顏色。', '我在沙灘找到一顆藍色的玻璃珠，要看嗎？', '（安靜地坐在你旁邊看海）'],
+  },
+  sam: {
+    tired: ['（把頭靠在你手上）辛苦了！摸摸我的毛會好一點喔！', '那我們一起躺在草地上曬太陽！汪！'],
+    sad: ['（把臉埋進你懷裡）不哭不哭，我最喜歡你了！', '（輕輕舔你的手）我會一直陪著你的！'],
+    happy: ['（原地轉了三圈）耶！我也好開心！汪！', '太棒了！我們去瀑布那邊玩水慶祝！'],
+    food: ['（尾巴瘋狂搖）蘋果！是蘋果嗎！', '吃的！你帶了好吃的嗎！汪！'],
+    hello: ['（撲過來）你來了你來了！汪！', '嗨！今天也要一起玩喔！'],
+    love: ['（露出招牌微笑）我也超級喜歡你！', '（翻肚子）那、那可以多摸幾下嗎！'],
+    other: ['（歪頭）汪？', '要不要去追海鷗！', '瓶子好大喔！我們去海邊跑一圈！'],
+  },
+};
+const TOPICS = [
+  ['tired', /累|睏|想睡|好忙|加班|疲|撐不/], ['sad', /難過|傷心|煩|壓力|焦慮|不開心|哭|孤單|寂寞|低落|委屈|失望|害怕|擔心/],
+  ['happy', /開心|好棒|快樂|耶|成功|高興|太好了|讚/], ['food', /魚|吃|餓|零食|蘋果/],
+  ['hello', /你好|嗨|哈囉|早安|午安|晚安|^hi|hello/i], ['love', /喜歡你|愛你|可愛|乖|好萌/],
+];
+function offlineReply(p, text) {
+  if (CRISIS.test(text)) return { reply: '（緊緊靠著你）你很重要。拜託現在打給信任的人，或撥 1925 安心專線，好嗎？', action: 'hearts' };
+  const topic = (TOPICS.find(([, re]) => re.test(text)) || ['other'])[0];
+  return { reply: pick(OFFLINE[p.kind][topic]), action: { tired: 'sleep', sad: 'hearts', happy: 'wag', food: 'wag', hello: 'wag', love: 'hearts', other: 'none' }[topic] };
+}
+// 頭像：沿用《像素小島》從 Blender 3D 模型烘焙出來的像素圖
+const PORTRAIT = {
+  cat: { pal: { o: '#f0a040', O: '#c86f22', L: '#ffc46a', S: '#a85418', w: '#fff4e0', W: '#e6d2b4', h: '#ffffff', k: '#2a1d1a', p: '#ff8fa3' }, out: '#2a1d1a', rows: ['.o.......ooo.', 'oo......LLLoO', '.o....o.oLLkp', '.oooSLLSoooOO', '..oLLLLLoOO..', '...oooooow...', '...LoOOOoW...', '...oO...o....', '....w...w....'] },
+  fox: { pal: { r: '#e8662a', R: '#b8481a', l: '#ff9050', w: '#fff7ec', W: '#e2d4c4', h: '#ffffff', d: '#3a2620', D: '#5a3c2c', k: '#1e1412' }, out: '#2a1d1a', rows: ['............d...', '...........rr...', '...........lrr..', 'hrrr.......rrkrk', 'rrrlrlllllrRRW..', '..RRrllllrrw....', '.....DrRRRwW....', '.....dd...d.....', '.....dd...d.....'] },
+  sam: { pal: { w: '#ffffff', c: '#e6e2da', C: '#c4bcb0', k: '#1e1a1a', p: '#ff7a8a' }, out: '#6a6258', rows: ['..........c...', '..wc.....wccc.', '.wwcc..wcwwwC.', 'wcccccwwwccckk', 'cwwwwwwwwcCCCp', 'wwwwwwwwccC...', 'cccwwccccC....', '.cccccCCcC....', '.wc....ccC....', '.cc.....cC....', '.Cc.....cC....'] },
+};
+function drawPortrait(kind) {
+  const P2 = PORTRAIT[kind], w = P2.rows[0].length, h = P2.rows.length, c = $('chat-face');
+  c.width = w + 6; c.height = h + 4;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, c.width, c.height);
+  const filled = (cx2, cy2) => cy2 >= 0 && cy2 < h && cx2 >= 0 && cx2 < w && P2.rows[cy2][cx2] !== '.';
+  for (let y = -1; y <= h; y++) for (let xx = -1; xx <= w; xx++) {
+    const ch = filled(xx, y) ? P2.rows[y][xx] : null;
+    if (ch) { x.fillStyle = P2.pal[ch]; x.fillRect(xx + 3, y + 2, 1, 1); }
+    else if (filled(xx - 1, y) || filled(xx + 1, y) || filled(xx, y - 1) || filled(xx, y + 1)) { x.fillStyle = P2.out; x.fillRect(xx + 3, y + 2, 1, 1); }
+  }
+  c.style.width = c.width * 4 + 'px'; c.style.height = c.height * 4 + 'px';
+}
+const Chat = {
+  pet: null, busy: false, ctl: null,
+  hist: { cat: [], fox: [], sam: [] },   // 只存在這次遊玩的記憶體裡
+  init() {
+    $('chat-close').onclick = () => Chat.close();
+    $('chat-form').addEventListener('submit', (e) => { e.preventDefault(); Chat.send($('chat-input').value); });
+    Chat.syncNote(); AI.connect();
+  },
+  isOpen: () => !$('chat').hidden,
+  open(p) {
+    if (G.breath) return;
+    if (Chat.pet && Chat.pet !== p) Chat.close(true);
+    Chat.pet = p;
+    p.wasSleeping = p.sleeping; p.state = 'chat'; p.restAt = null; p.goDock = 0; p.hop = 1;
+    Sound.play(p.sound);
+    $('chat-name').textContent = p.name;
+    drawPortrait(p.kind);
+    Chat.renderBond(); Chat.renderLog(); Chat.renderChips(); Chat.syncNote();
+    $('chat').hidden = false; document.body.classList.add('modal');
+    if (!isTouch) setTimeout(() => $('chat-input').focus(), 30);
+    bondUp(p, 1);
+  },
+  close(silent) {
+    const p = Chat.pet;
+    if (!p) return;
+    if (Chat.ctl) Chat.ctl.abort();
+    p.state = 'idle'; p.timer = 2; p.wasSleeping = false;
+    if (p.pending === 'follow') { p.goDock = 25; toast(`${p.name}跑去碼頭等你開船了`); }
+    if (p.pending === 'sleep') { p.state = 'nap'; p.sleeping = true; p.timer = rand(10, 16); p.zzz = 1; }
+    p.pending = null;
+    Chat.pet = null; Chat.busy = false; Chat.setBusy(false);
+    $('chat').hidden = true; $('chat-care').hidden = true; document.body.classList.remove('modal');
+    $('chat-input').blur();
+    if (!silent) Sound.play('click');
+  },
+  renderBond() {
+    const p = Chat.pet; if (!p) return;
+    const b = G.bond[p.kind] || 0, n = clamp(Math.round(b / 20), 0, 5);
+    $('chat-bond').innerHTML = '♥'.repeat(n) + `<span class="dim">${'♥'.repeat(5 - n)}</span><small>${bondWord(b)}</small>`;
+  },
+  renderLog() {
+    const p = Chat.pet, h = Chat.hist[p.kind];
+    $('chat-log').textContent = '';
+    if (!h.length) Chat.bubble('sys', `${p.name}${p.wasSleeping ? '揉了揉眼睛，' : ''}抬頭看著瓶子外面的你，好像在等你開口。`);
+    for (const m of h) Chat.bubble(m.role === 'user' ? 'me' : 'pet', m.content);
+  },
+  bubble(kind, text) {
+    const el = document.createElement('div');
+    el.className = 'msg ' + kind; el.textContent = text;
+    $('chat-log').appendChild(el); $('chat-log').scrollTop = 1e6;
+    return el;
+  },
+  renderChips() {
+    const p = Chat.pet, box = $('chat-chips');
+    box.textContent = '';
+    for (const t of ['今天好累', '陪我坐一下', { cat: '瓶子裡會冷嗎？', fox: '你今天撿到什麼？', sam: '要不要去玩水？' }[p.kind]]) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => Chat.send(t); box.appendChild(b);
+    }
+  },
+  syncNote() {
+    const n = $('chat-note'); if (!n) return;
+    n.textContent = AI.state === 'ready' ? '牠們的話由 Claude（快速模型）即時產生，用的是你自己的 Claude 額度；第一次會先問你同不同意。對話只留在這次遊玩中。'
+      : AI.state === 'loading' ? '正在叫醒牠們…'
+      : '離線模式：在 Claude 裡打開這個遊戲，動物才會自由回話；現在牠們只會說幾句固定的話。';
+  },
+  setBusy(on) { $('chat-send').disabled = on; for (const b of $('chat-chips').children) b.disabled = on; },
+  async send(raw) {
+    const p = Chat.pet, text = String(raw || '').trim().slice(0, 120);
+    if (!p || !text || Chat.busy) return;
+    $('chat-input').value = '';
+    const h = Chat.hist[p.kind];
+    Chat.bubble('me', text);
+    if (CRISIS.test(text)) $('chat-care').hidden = false;
+    bondUp(p, 1);
+    Chat.busy = true; Chat.setBusy(true);
+    const wait = Chat.bubble('pet typing', '');
+    let out = null;
+    if (AI.state === 'ready' && AI.sample) {
+      const ctl = Chat.ctl = new AbortController();
+      const turns = [{ role: 'user', content: rulesFor(p) }, ...h.slice(-10), { role: 'user', content: `［現在的狀況］\n${situation(p)}\n［玩家對你說］${text}` }];
+      try {
+        const res = await AI.sample.json(turns, { modelTier: 'quick', cache: false, signal: ctl.signal });
+        const reply = String(res?.reply ?? '').trim();
+        if (reply) out = { reply: reply.slice(0, 160), action: ACTIONS.includes(res?.action) ? res.action : 'none' };
+      } catch (e) {
+        const code = e?.code;
+        if (code === 'cancelled') { wait.remove(); return; }
+        if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { AI.state = 'off'; Chat.syncNote(); }
+        else if (code === 'rate_limited') Chat.bubble('sys', '今天說了好多話，Claude 要休息一下；牠先用簡單的話陪你。');
+        else if (code === 'invalid_json' && e.text && !/[{}]/.test(e.text) && e.text.length < 120) out = { reply: e.text.trim(), action: 'none' };
+      }
+    }
+    if (Chat.pet !== p) return;
+    if (!out) out = offlineReply(p, text);
+    wait.classList.remove('typing'); wait.textContent = out.reply;
+    h.push({ role: 'user', content: text }, { role: 'assistant', content: out.reply });
+    if (h.length > 16) h.splice(0, h.length - 16);
+    Chat.react(p, out.action);
+    Chat.busy = false; Chat.setBusy(false);
+    $('chat-log').scrollTop = 1e6;
+    if (!isTouch) $('chat-input').focus();
+  },
+  // AI 回傳的 action 直接驅動 3D 場景裡的動物
+  react(p, action) {
+    const hp = p.headPos;
+    if (action === 'hearts') { hearts(hp.x, hp.y, hp.z); Sound.play(p.kind === 'cat' ? 'purr' : p.sound); }
+    else if (action === 'wag') { p.hop = 1; Sound.play(p.sound); burst(PG, hp.x, hp.y, hp.z, 6, '#ffe066', 0.3, 0.6, 0.8, 0); }
+    else if (action === 'follow' || action === 'sleep') { p.pending = action; PG.spawn(hp.x, hp.y, hp.z, 0, 0.4, 0, 1.2, action === 'sleep' ? '#9ab8ff' : '#ff8aa8'); }
+  },
+};
+
+// 深呼吸：吸 4 秒、停 2 秒、吐 6 秒，五輪約一分鐘；瓶子裡的光圈跟著一起呼吸
+const BREATH = [['in', 4, '吸氣…'], ['hold', 2, '停一下'], ['out', 6, '慢慢吐氣…']];
+const breathRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 6, 120), new THREE.MeshBasicMaterial({ color: '#cfeaff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+breathRing.rotation.x = Math.PI / 2; breathRing.visible = false; breathRing.raycast = () => {};
+scene.add(breathRing);
+const Breath = {
+  cycles: 5,
+  start() {
+    if (G.breath) return;
+    setSteer(false); if (G.zen) Zen.toggle(false); Chat.close(true); Paper.close();
+    G.breath = { step: 0, t: 0, cycle: 0, e: 0, buddies: [] };
+    document.body.classList.add('breathing'); $('breath').hidden = false;
+    Sound.setMusicLevel(0.3);
+    G.focus.set(0.5, 0, 0.8);
+    pets.forEach((p) => { p.restAt = p.fireSpot; p.state = 'idle'; G.breath.buddies.push(p); });
+    breathRing.visible = true;
+    Breath.enter(0);
+    toast('🫧 跟著瓶子裡的光圈一起呼吸，大約一分鐘');
+  },
+  enter(step) {
+    const b = G.breath; b.step = step; b.t = 0;
+    const [id, , word] = BREATH[step];
+    $('breath-word').textContent = word;
+    $('breath-count').textContent = `${b.cycle + 1} / ${Breath.cycles}`;
+    Sound.play(id === 'in' ? 'breathIn' : id === 'hold' ? 'breathHold' : 'breathOut');
+  },
+  update(dt) {
+    const b = G.breath; if (!b) return;
+    b.t += dt;
+    const [id, len] = BREATH[b.step], e = ease(clamp(b.t / len, 0, 1));
+    b.e = id === 'in' ? e : id === 'hold' ? 1 : 1 - e;
+    breathRing.scale.setScalar(lerp(3.4, 7.4, b.e));
+    breathRing.position.set(0.3, SEA + 0.08, 0.2);
+    breathRing.material.opacity = 0.25 + 0.5 * b.e;
+    G.dolly = lerp(G.baseDist * 0.82, G.baseDist * 0.66, b.e);
+    if (id === 'in' && Math.random() < dt * 10) { const a = rand(TAU), r = rand(2, 6); PG.spawn(Math.cos(a) * r, SEA + 0.2, Math.sin(a) * r * 0.6, 0, rand(0.3, 0.6), 0, rand(1.6, 2.6), pick(['#eefaff', '#fff6c8']), 0, 0.2); }
+    if (b.t >= len) {
+      if (b.step < 2) Breath.enter(b.step + 1);
+      else if (++b.cycle >= Breath.cycles) Breath.finish(true);
+      else Breath.enter(0);
+    }
+  },
+  finish(done) {
+    const b = G.breath; if (!b) return;
+    G.breath = null;
+    document.body.classList.remove('breathing'); $('breath').hidden = true;
+    breathRing.visible = false;
+    Sound.setMusicLevel(1);
+    G.focus.set(1.6, 0.2, 0); G.dolly = G.baseDist;
+    for (const p of b.buddies) { p.restAt = null; if (done) bondUp(p, 4); }
+    if (!done) return;
+    remember('玩家剛做完五次深呼吸，動物們都趴在營火旁陪著');
+    Sound.play('chime');
+    UI.dialog('🫧', '深呼吸完成', '五次呼吸，大約一分鐘。肩膀有沒有鬆一點？<br><br>貓咪、狐狸和薩摩耶一直趴在營火旁陪著你。<br><br><small>心裡悶的時候，隨時回來讓瓶子陪你呼吸。</small>');
+  },
+};
+
+// 紙船：寫下煩惱，放進海裡。字不存、不傳，只用來決定提示語
+const paperBoats = [];
+function makePaperBoat() {
+  const g = new THREE.Group(), white = mat('#f8f6f0', { side: THREE.DoubleSide });
+  const hull = new THREE.BufferGeometry();
+  hull.setAttribute('position', new THREE.Float32BufferAttribute([-0.22, 0.08, 0, 0.22, 0.08, 0, 0.1, 0, 0.06, -0.1, 0, 0.06, 0.1, 0, -0.06, -0.1, 0, -0.06], 3));
+  hull.setIndex([0, 3, 2, 0, 2, 1, 0, 1, 4, 0, 4, 5, 3, 5, 4, 3, 4, 2]);
+  hull.computeVertexNormals();
+  mesh(hull, white, 0, 0, 0, g);
+  const sail = new THREE.BufferGeometry();
+  sail.setAttribute('position', new THREE.Float32BufferAttribute([-0.11, 0.08, 0, 0.11, 0.08, 0, 0, 0.24, 0], 3));
+  sail.computeVertexNormals();
+  mesh(sail, white, 0, 0, 0, g);
+  g.scale.setScalar(1.4);
+  scene.add(g);
+  return g;
+}
+const Paper = {
+  init() {
+    $('paper-form').addEventListener('submit', (e) => { e.preventDefault(); Paper.launch(); });
+    $('paper-cancel').onclick = () => Paper.close();
+    $('paper').addEventListener('click', (e) => { if (e.target.id === 'paper') Paper.close(); });
+  },
+  isOpen: () => !$('paper').hidden,
+  open() {
+    if (G.breath) return;
+    Chat.close(true);
+    $('paper-text').value = ''; $('paper').hidden = false; document.body.classList.add('modal');
+    setTimeout(() => $('paper-text').focus(), 30);
+  },
+  close() { $('paper').hidden = true; document.body.classList.remove('modal'); $('paper-text').blur(); },
+  launch() {
+    const written = $('paper-text').value.trim().length > 0;
+    $('paper-text').value = '';
+    Paper.close();
+    const g = makePaperBoat();
+    paperBoats.push({ g, x: DOCK.x, z: DOCK.z1 + 0.3, t: 0, z0: DOCK.z1 + 0.3, gone: 0 });
+    ripple(DOCK.x, DOCK.z1 + 0.3, 0.4); Sound.play('splash', 0.08);
+    remember('玩家剛把一艘紙船放進海裡（上面寫了什麼是祕密）');
+    toast(written ? '⛵ 紙船載著那些話，慢慢往瓶口漂去…' : '⛵ 一艘空白的紙船，也能載走說不出口的心事');
+    const buddy = pick(pets.filter((p) => p.state !== 'chat'));
+    if (buddy) setTimeout(() => {
+      toast({ cat: '🐱 貓咪跑到碼頭邊，陪你看著紙船。', fox: '🦊 狐狸安靜地坐在碼頭上，目送紙船。', sam: '🐶 薩摩耶在岸邊對紙船搖尾巴。' }[buddy.kind]);
+      buddy.goDock = 14; bondUp(buddy, 2);
+    }, 2400);
+    G.focus.set(4, 0, 2.6); G.dolly = G.baseDist * 0.8;
+  },
+};
+function updatePaperBoats(dt) {
+  for (let i = paperBoats.length - 1; i >= 0; i--) {
+    const b = paperBoats[i];
+    b.t += dt;
+    if (!b.gone) {
+      b.x += dt * 0.6;
+      b.z = b.z0 + Math.sin(b.t * 0.6) * 0.18;
+      if (Math.random() < dt * 1.2) ripple(b.x, b.z, 0.25, 1);
+      if (b.x > HALF_X - 0.7) {
+        b.gone = 1;
+        burst(PG, b.x, SEA + 0.2, b.z, 30, ['#fff6c8', '#eefaff', '#ffcf7a'], 0.4, 1.4, 2, -0.2);
+        Sound.play('sparkle');
+        toast('✨ 紙船到了瓶口，化成一點光飄走了。');
+        G.focus.set(1.6, 0.2, 0); G.dolly = G.baseDist;
+      }
+    } else b.gone += dt;
+    const y = seaY(b.x, b.z, G.t);
+    b.g.position.set(b.x, y + 0.01, b.z);
+    b.g.rotation.set(Math.sin(b.t * 2.1) * 0.12, Math.sin(b.t * 0.6) * 0.3, Math.sin(b.t * 1.7) * 0.1);
+    if (b.gone) { const s = Math.max(0, 1.4 * (1 - b.gone)); b.g.scale.setScalar(s); if (b.gone >= 1) { scene.remove(b.g); paperBoats.splice(i, 1); } }
+  }
+}
+
+// 放空：介面淡出、鏡頭慢慢繞著瓶子轉、音樂變小聲
+const Zen = {
+  toggle(on = !G.zen) {
+    if (on === G.zen || (on && G.breath)) return;
+    G.zen = on;
+    document.body.classList.toggle('zen', on);
+    $('b-zen').classList.toggle('on', on);
+    controls.autoRotate = on;
+    Sound.setMusicLevel(on ? 0.6 : 1);
+    $('tag').hidden = true;
+    if (!on) return;
+    setSteer(false); Chat.close(true);
+    G.focus.set(1.6, 0.2, 0); G.dolly = G.baseDist * 0.95;
+    const h = $('zen-hint'); h.classList.remove('show'); void h.offsetWidth; h.classList.add('show');
+    Sound.play('chime');
+  },
+};
+
+// ───────────── 輸入 ─────────────
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'horn', KeyN: 'day', KeyR: 'storm', KeyZ: 'zen', KeyB: 'breath', KeyP: 'paper', KeyX: 'pixel', Escape: 'esc', Enter: 'act' };
+const free = () => G.started && !UI.dialogOpen && !Chat.isOpen() && !Paper.isOpen() && !G.breath && !G.zen;
+addEventListener('keydown', (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') {
+    if (e.code === 'Escape') { e.preventDefault(); if (Chat.isOpen()) Chat.close(); if (Paper.isOpen()) Paper.close(); }
+    return;
+  }
+  if (tag === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
+  const k = KEYS[e.code];
+  if (!G.started) { if (k === 'act' || k === 'horn') start(); return; }
+  if (G.zen) { e.preventDefault(); Zen.toggle(false); return; }
+  if (!k) return;
+  e.preventDefault();
+  if (UI.dialogOpen) { if (k === 'esc' || k === 'act') UI.close(); return; }
+  if (G.breath) { if (k === 'esc') Breath.finish(false); return; }
+  if (Paper.isOpen()) { if (k === 'esc') Paper.close(); return; }
+  if (Chat.isOpen()) { if (k === 'esc') Chat.close(); return; }
+  if (k === 'up' || k === 'down' || k === 'left' || k === 'right') { if (!G.steer) setSteer(true); G.keys[k] = true; return; }
+  if (e.repeat) return;
+  act(k === 'esc' ? 'esc' : k);
+});
+addEventListener('keyup', (e) => { const k = KEYS[e.code]; if (k) G.keys[k] = false; });
+addEventListener('blur', () => { G.keys = {}; });
+function act(name) {
+  Sound.init();
+  switch (name) {
+    case 'day': G.dayTarget = G.dayTarget ? 0 : 1; Sound.play('click'); remember(G.dayTarget ? '天亮了' : '天黑了，星星出來了'); break;
+    case 'storm':
+      G.stormTarget = G.stormTarget ? 0 : 1;
+      if (G.stormTarget) { Sound.play('thunder'); G.flash = 0.7; toast('⛈️ 瓶子裡颳起了暴風雨'); remember('瓶子裡颳起暴風雨'); }
+      else toast('🌤️ 風雨慢慢停了');
+      break;
+    case 'steer': setSteer(!G.steer); break;
+    case 'breath': Breath.start(); break;
+    case 'paper': Paper.open(); break;
+    case 'zen': Zen.toggle(true); break;
+    case 'pixel': G.pixel = !G.pixel; document.body.classList.toggle('pixel', G.pixel); $('b-pixel').classList.toggle('on', G.pixel); resize(); toast(G.pixel ? '👾 像素濾鏡開啟' : '像素濾鏡關閉'); break;
+    case 'sound': { const on = Sound.toggle(); $('b-sound').querySelector('.ic').textContent = on ? '🔊' : '🔇'; $('b-sound').classList.toggle('on', !on); break; }
+    case 'help': help(); break;
+    case 'horn': if (G.steer) Sound.play('horn'); break;
+    case 'esc': if (G.steer) setSteer(false); break;
+  }
+}
+document.querySelectorAll('#bar [data-act]').forEach((b) => b.addEventListener('click', () => { b.blur(); act(b.dataset.act); }));
+let down = null, ptr = null;
+canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; canvas.style.cursor = 'grabbing'; });
+addEventListener('pointerup', (e) => {
+  canvas.style.cursor = 'grab';
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), held = performance.now() - down.t;
+  down = null;
+  if (e.target === canvas && moved < 7 && held < 600) onTap(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointermove', (e) => { ptr = { x: e.clientX, y: e.clientY, b: e.buttons }; });
+canvas.addEventListener('pointerleave', () => { ptr = null; });
+$('dialog-ok').onclick = () => UI.close();
+$('breath-stop').onclick = () => Breath.finish(false);
+function help() {
+  UI.dialog('🫙', '瓶中小島玩法', `
+    <p>拖曳畫面轉動瓶子，滾輪或雙指縮放。</p>
+    <p><b>點東西互動</b>：動物（聊天）、小木屋（門鈴）、營火、燈塔、樹、雲、瀑布、海面。</p>
+    <p><b>🧭 掌舵</b>：點小船或按 <kbd>WASD</kbd>，點海面讓小船自動開過去。</p>
+    <p><b>🌙 夜晚</b>：燈塔、窗戶和營火會亮，還有螢火蟲和流星。</p>
+    <p><b>⛈️ 暴風雨</b>：打雷下雨、浪變大；雨停後白天會出彩虹。</p>
+    <p><b>🫧 深呼吸</b>・<b>⛵ 紙船</b>・<b>🍃 放空</b>：累了的時候用。</p>
+    <p><small>快捷鍵：N 日夜、R 暴風雨、B 深呼吸、P 紙船、Z 放空、X 像素濾鏡</small></p>`);
+}
+
+// ───────────── 尺寸、鏡頭 ─────────────
+function resize() {
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  const pr = G.pixel ? Math.min(1, 280 / Math.min(w, h)) : Math.min(window.devicePixelRatio || 1, 1.75);
+  renderer.setPixelRatio(pr); renderer.setSize(w, h);
+  composer.setPixelRatio(pr); composer.setSize(w, h);
+  camera.aspect = aspect; camera.fov = aspect < 0.8 ? 50 : aspect < 1.2 ? 42 : 34; camera.updateProjectionMatrix();
+  G.baseDist = aspect >= 1.2 ? 25 : aspect >= 0.8 ? 30 : 38;
+  scene.fog.near = G.baseDist + 14; scene.fog.far = G.baseDist + 60;
+}
+addEventListener('resize', resize);
+function placeCamera() {
+  const az = camera.aspect < 0.9 ? 0.85 : 0.2;
+  camera.position.set(Math.sin(az), 0.3, Math.cos(az)).normalize().multiplyScalar(G.baseDist).add(G.focus);
+  controls.target.copy(G.focus); controls.update();
+}
+const _off = new THREE.Vector3(), _tgt = new THREE.Vector3();
+function updateCamera(dt) {
+  if (G.steer) G.focus.set(Boat.x, 0, Boat.z);
+  _tgt.copy(controls.target).lerp(G.focus, Math.min(1, dt * 2.2)).sub(controls.target);
+  controls.target.add(_tgt); camera.position.add(_tgt);
+  if (G.dolly !== null) {
+    _off.copy(camera.position).sub(controls.target);
+    const len = _off.length(), nl = lerp(len, G.dolly, Math.min(1, dt * 1.6));
+    _off.setLength(nl); camera.position.copy(controls.target).add(_off);
+    if (Math.abs(nl - G.dolly) < 0.03 && !G.breath) G.dolly = null;
+  }
+}
+
+// ───────────── 主迴圈 ─────────────
+let statusT = 0, hoverT = 0, hoverObj = null;
+function update(dt) {
+  G.t += dt;
+  updateEnv(dt);
+  updateSea(G.t);
+  updateWaterfall(dt);
+  updateRain(dt);
+  updateRings(dt);
+  updateMeteors(dt);
+  updateGulls(dt);
+  updateDolphins(dt);
+  updateFish(dt);
+  updateBoat(dt);
+  for (const p of pets) p.update(dt);
+  for (const t of trees) { if (t.shake > 0) { t.shake = Math.max(0, t.shake - dt * 1.4); t.g.rotation.z = Math.sin(G.t * 30) * 0.08 * t.shake; } }
+  updatePaperBoats(dt);
+  Breath.update(dt);
+  P.update(dt); PG.update(dt);
+  updateCamera(dt);
+  // 隨機事件
+  G.nextEvent -= dt;
+  if (G.nextEvent <= 0 && G.started) {
+    G.nextEvent = rand(18, 34);
+    if (Math.random() < 0.35) spawnDolphins(); else for (let i = 0; i < 3; i++) setTimeout(() => { for (let t = 0; t < 20; t++) { const x = rand(-9, 9), z = rand(-5, 5); if (seaFree(x, z, 0.6)) { fishJump(x, z); break; } } }, i * 500);
+  }
+  // 滑鼠移到東西上：游標與小標籤
+  hoverT -= dt;
+  if (hoverT <= 0 && !isTouch) {
+    hoverT = 0.08;
+    const h = ptr && !ptr.b && free() ? pickAt(ptr.x, ptr.y, false) : null;
+    hoverObj = h ? h.obj : null;
+    canvas.style.cursor = hoverObj ? 'pointer' : 'grab';
+    $('tag').hidden = !hoverObj;
+    if (hoverObj) $('tag').innerHTML = hoverObj.userData.label;
+  }
+  if (hoverObj) {
+    _v.setFromMatrixPosition(hoverObj.matrixWorld);
+    _v.y += hoverObj.userData.act === 'pet' ? 0.7 : hoverObj.userData.act === 'lighthouse' ? 3.1 : hoverObj.userData.act === 'house' ? 1.9 : 1.3;
+    _v.project(camera);
+    $('tag').style.left = ((_v.x + 1) / 2) * innerWidth + 'px';
+    $('tag').style.top = ((1 - _v.y) / 2) * innerHeight - 6 + 'px';
+  }
+  statusT -= dt;
+  if (statusT <= 0) {
+    statusT = 0.5;
+    $('status-text').textContent = `${G.dayTarget ? '白天' : '夜晚'}・${G.stormTarget ? '暴風雨' : rainLocal ? '小雨' : G.rainbow > 0 ? '彩虹' : '晴朗'}${G.steer ? '・掌舵中' : ''}`;
+  }
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  update(dt);
+  controls.update();
+  composer.render(dt);
+  requestAnimationFrame(frame);
+}
+function start() {
+  if (G.started) return;
+  G.started = true;
+  Sound.init();
+  $('start').hidden = true;
+  setTimeout(() => toast('拖曳可以轉動瓶子，點動物就能跟牠聊天'), 900);
+  setTimeout(() => toast('點小船或按 WASD 掌舵出航'), 4200);
+}
+
+resize();
+placeCamera();
+Chat.init();
+Paper.init();
+$('b-sound').querySelector('.ic').textContent = Sound.on ? '🔊' : '🔇';
+$('start-btn').onclick = start;
+$('start-msg').textContent = '';
+$('start-btn').hidden = false;
+requestAnimationFrame(frame);
+</script>
