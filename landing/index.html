@@ -1,0 +1,345 @@
+<title>腦力小島試玩預約</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* 版面概念：像翻開一本陪孩子玩過的筆記本——一條時間軸（試玩怎麼進行）串起六張能力卡片，
+   收在一個會呼吸的預約表單。色調沿用腦力小島遊戲本身的天空藍／珊瑚橘／太陽黃，讓家長一眼認出
+   這是同一個作品，但版面本身走「給大人看的」乾淨排版，不走遊戲裡的童趣按鈕風。 */
+:root {
+  --bg: #fdf8ee;
+  --bg-alt: #eaf4ff;
+  --card: #ffffff;
+  --fg: #1d2b44;
+  --muted: #5f6f8a;
+  --accent: #ff7a5c;
+  --accent-ink: #ffffff;
+  --sun: #ffd23f;
+  --leaf: #3fa24a;
+  --line: rgba(29, 43, 68, 0.12);
+  --shadow: 0 10px 28px rgba(29, 43, 68, 0.1);
+  --f-display: "Fredoka", "Noto Sans TC", system-ui, sans-serif;
+  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121826; --bg-alt: #0e1420; --card: #1a2236; --fg: #eef2fb; --muted: #9aa6c0;
+    --accent: #ff8a6b; --accent-ink: #1d1410; --sun: #ffd95c; --leaf: #5bc06a;
+    --line: rgba(255, 255, 255, 0.14); --shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121826; --bg-alt: #0e1420; --card: #1a2236; --fg: #eef2fb; --muted: #9aa6c0;
+  --accent: #ff8a6b; --accent-ink: #1d1410; --sun: #ffd95c; --leaf: #5bc06a;
+  --line: rgba(255, 255, 255, 0.14); --shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.65; }
+.wrap { max-width: 920px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+img, svg { max-width: 100%; }
+a { color: var(--accent); }
+.eyebrow { font-family: var(--f-display); font-weight: 600; font-size: 13px; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
+
+/* 頁首 */
+header.top { padding-block: 18px; border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--f-display); font-weight: 700; font-size: 19px; }
+.brand .mark { font-size: 26px; }
+.top-cta { font-family: var(--f-display); font-weight: 600; font-size: 14px; padding: 9px 16px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
+
+/* Hero */
+.hero { padding-block: 56px 48px; background: linear-gradient(180deg, var(--bg-alt), var(--bg) 85%); }
+.hero .wrap { display: grid; gap: 28px; }
+.hero h1 { font-size: clamp(30px, 5.2vw, 46px); line-height: 1.18; margin-top: 10px; }
+.hero .lede { margin-top: 16px; max-width: 54ch; font-size: 17px; color: var(--muted); }
+.hero .ctas { margin-top: 26px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.btn { font-family: var(--f-display); font-weight: 600; font-size: 16px; border: 0; border-radius: 999px; padding: 13px 26px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 0 rgba(0, 0, 0, 0.12); }
+.btn.primary:active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12); }
+.btn.ghost { background: transparent; color: var(--fg); border: 1.5px solid var(--line); }
+.hero .trust { margin-top: 22px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.hero .trust span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 六種能力 */
+.section { padding-block: 52px; }
+.section.alt { background: var(--bg-alt); }
+.section-head { max-width: 60ch; margin-bottom: 30px; }
+.section-head h2 { font-size: clamp(22px, 3.4vw, 30px); margin-top: 8px; }
+.section-head p { margin-top: 10px; color: var(--muted); font-size: 15.5px; }
+.skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.skill-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; box-shadow: var(--shadow); }
+.skill-card .ic { font-size: 28px; }
+.skill-card h3 { font-size: 17px; margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ev { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(63, 162, 74, 0.15); color: var(--leaf); }
+.ev.caution { background: rgba(255, 210, 63, 0.22); color: #9a7a00; }
+.skill-card .game { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.skill-card p.say { margin-top: 10px; font-size: 14px; color: var(--fg); }
+
+/* 試玩怎麼進行：時間軸 */
+.timeline { display: grid; gap: 20px; counter-reset: step; }
+.tl-item { display: grid; grid-template-columns: 44px 1fr; gap: 16px; }
+.tl-item .num { width: 44px; height: 44px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); color: var(--accent); font-family: var(--f-display); font-weight: 700; font-size: 18px; display: grid; place-items: center; }
+.tl-item h3 { font-size: 17px; }
+.tl-item p { margin-top: 4px; color: var(--muted); font-size: 14.5px; }
+
+/* 隱私承諾 */
+.privacy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.privacy-item { display: flex; gap: 12px; align-items: flex-start; }
+.privacy-item .ic { font-size: 22px; line-height: 1.3; }
+.privacy-item h3 { font-size: 15.5px; }
+.privacy-item p { margin-top: 4px; font-size: 13.5px; color: var(--muted); }
+
+/* 表單 */
+.form-card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: clamp(20px, 4vw, 36px); box-shadow: var(--shadow); }
+.form-grid { display: grid; gap: 16px; margin-top: 22px; }
+.form-row { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label { font-size: 13.5px; font-weight: 700; }
+.field .req { color: var(--accent); }
+.field input[type=text], .field input[type=email], .field select, .field textarea {
+  font: inherit; font-size: 15px; padding: 11px 13px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: var(--bg); color: var(--fg); width: 100%;
+}
+.field textarea { resize: vertical; min-height: 78px; }
+.age-group { display: flex; gap: 10px; flex-wrap: wrap; }
+.age-group label { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; border: 1.5px solid var(--line); padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.age-group input { accent-color: var(--accent); }
+.form-note { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+.submit-row { margin-top: 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+#form-msg { font-size: 14px; font-weight: 600; color: var(--leaf); }
+#form-msg[hidden] { display: none; }
+
+/* FAQ */
+.faq-item { border-bottom: 1px solid var(--line); padding-block: 16px; }
+.faq-item summary { cursor: pointer; font-family: var(--f-display); font-weight: 600; font-size: 15.5px; list-style: none; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; font-size: 20px; color: var(--accent); flex: none; }
+.faq-item[open] summary::after { content: "–"; }
+.faq-item .a { margin-top: 10px; color: var(--muted); font-size: 14.5px; max-width: 62ch; }
+
+footer { padding-block: 32px; border-top: 1px solid var(--line); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .form-row { grid-template-columns: 1fr; }
+  .tl-item { grid-template-columns: 36px 1fr; }
+  .tl-item .num { width: 36px; height: 36px; font-size: 15px; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="mark">🏝️</span>腦力小島</div>
+    <a class="top-cta" href="#reserve">預約免費試玩</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow">免費試玩招募中</span>
+    <h1>讓孩子玩 40 分鐘，<br>你會看到他怎麼想、怎麼卡住、怎麼自己想通。</h1>
+    <p class="lede">腦力小島是一個給 5～10 歲孩子玩的 3D 小遊戲合集：排程式讓小船抵達燈塔、記住動物亮起的順序、看影子找角度、幫天平配平……每個遊戲練習一種具體的能力，不是打發時間的小遊戲。我們想找幾個家庭實際玩玩看，聽聽真實的回饋。</p>
+    <div class="ctas">
+      <a class="btn primary" href="#reserve">預約試玩時段 →</a>
+      <a class="btn ghost" href="#skills">看看孩子會練到什麼</a>
+    </div>
+    <div class="trust">
+      <span>🔒 不收集孩子個資</span>
+      <span>🚫 沒有廣告、沒有追蹤</span>
+      <span>💳 不會跟孩子收費或要求付款</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="skills">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">孩子會練到什麼</span>
+      <h2>六種能力，各有一個遊戲負責</h2>
+      <p>每個遊戲背後都對應一種具體能力，不是模糊的「開發潛能」。✅ 代表有研究支持這個能力可以練習；⚠️ 代表遊戲裡確實會進步，但能不能延伸到生活和課業，研究結果還不一致——我們不誇大。</p>
+    </div>
+    <div class="skills">
+      <div class="skill-card">
+        <div class="ic">⚓</div>
+        <h3>運算思維 <span class="ev">✅ 研究支持</span></h3>
+        <div class="game">程式船長 · 排指令卡讓小船抵達燈塔</div>
+        <p class="say">陪玩可以問：「撞到了，是哪一張卡出錯？」</p>
+      </div>
+      <div class="skill-card">
+        <div class="ic">🐾</div>
+        <h3>工作記憶 <span class="ev caution">✅ ／⚠️ 延伸存疑</span></h3>
+        <div class="game">記憶小島 · 記住動物亮起來的順序</div>
+        <p class="say">陪玩可以問：「邊看邊小聲念出來，能記住更多嗎？」</p>
+      </div>
+      <div class="skill-card">
+        <div class="ic">🚦</div>
+        <h3>抑制控制（專注） <span class="ev caution">✅ ／⚠️ 延伸存疑</span></h3>
+        <div class="game">紅綠燈小貓 · 貓咪出現才按，狐狸出現不要按</div>
+        <p class="say">陪玩可以問：「看清楚再按，會不會比較準？」</p>
+      </div>
+      <div class="skill-card">
+        <div class="ic">🏭</div>
+        <h3>認知彈性 <span class="ev">✅ 研究支持</span></h3>
+        <div class="game">規律工廠「規則換了！」· 分類規則中途會改變</div>
+        <p class="say">陪玩可以問：「現在的規則是什麼？」</p>
+      </div>
+      <div class="skill-card">
+        <div class="ic">🧊</div>
+        <h3>空間推理 <span class="ev">✅ 證據最充分</span></h3>
+        <div class="game">方塊建築師 · 影子偵探 · 堆積木、找影子</div>
+        <p class="say">陪玩可以問：「從另一邊看會怎樣？」</p>
+      </div>
+      <div class="skill-card">
+        <div class="ic">⚖️</div>
+        <h3>數感與規律 <span class="ev">✅ 研究支持</span></h3>
+        <div class="game">規律工廠 · 天平小島 · 找規律、幫天平配平</div>
+        <p class="say">陪玩可以問：「你怎麼知道是這一個？」</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">試玩怎麼進行</span>
+      <h2>大約 40～50 分鐘，在家裡就能進行</h2>
+      <p>不需要特別準備，一支平板或電腦、一段不被打斷的時間就夠了。</p>
+    </div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="num">1</div>
+        <div><h3>留下方便的時段</h3><p>填寫下面的表單，告訴我們孩子的年齡層和方便的時間，我們會再跟你確認細節。</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="num">2</div>
+        <div><h3>孩子自己玩，大人在旁邊觀察</h3><p>讓孩子自由選 2～3 個遊戲，盡量不先教，看看光靠遊戲裡的新手示範，孩子能不能自己摸出玩法。</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="num">3</div>
+        <div><h3>簡單聊聊感受</h3><p>玩完之後跟家長聊 10 分鐘左右：哪裡覺得好玩、哪裡卡住、對訂閱制的想法。不錄音也不錄影。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">我們的承諾</span>
+      <h2>孩子用的東西，隱私要比大人用的更小心</h2>
+    </div>
+    <div class="privacy-grid">
+      <div class="privacy-item"><span class="ic">🙈</span><div><h3>只問暱稱和年齡層</h3><p>不要求真實姓名、照片、生日、學校，孩子的資料只存在你自己的裝置裡。</p></div></div>
+      <div class="privacy-item"><span class="ic">🚫</span><div><h3>沒有廣告、沒有第三方 SDK</h3><p>不放任何數據分析或廣告工具，孩子玩遊戲時的一舉一動不會被賣給任何人。</p></div></div>
+      <div class="privacy-item"><span class="ic">💳</span><div><h3>孩子看不到任何付款畫面</h3><p>購買、外部連結、進階設定都收在家長密碼後面，孩子的畫面裡不會出現價格。</p></div></div>
+      <div class="privacy-item"><span class="ic">🤖</span><div><h3>不會讓孩子跟 AI 聊天</h3><p>這個階段完全沒有開放 AI 對話功能給孩子使用。</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="reserve">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">預約試玩</span>
+      <h2>填寫下面的資料，我們會再跟你聯絡</h2>
+      <p>目前還在開發階段，名額不多，會依照回覆順序逐一聯絡。</p>
+    </div>
+    <div class="form-card">
+      <form id="reserve-form">
+        <div class="form-grid">
+          <div class="form-row">
+            <div class="field">
+              <label for="f-name">怎麼稱呼你 <span class="req">*</span></label>
+              <input type="text" id="f-name" name="name" required placeholder="例如：小明媽媽">
+            </div>
+            <div class="field">
+              <label for="f-email">聯絡 Email <span class="req">*</span></label>
+              <input type="email" id="f-email" name="email" required placeholder="you@example.com">
+            </div>
+          </div>
+          <div class="field">
+            <label>孩子的年齡層（可複選）</label>
+            <div class="age-group">
+              <label><input type="checkbox" name="age" value="5-6"> 5～6 歲</label>
+              <label><input type="checkbox" name="age" value="7-8"> 7～8 歲</label>
+              <label><input type="checkbox" name="age" value="9-10"> 9～10 歲</label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-time">方便的時段</label>
+            <select id="f-time" name="time">
+              <option value="">選一個大概的時間就好</option>
+              <option>平日白天</option>
+              <option>平日晚上</option>
+              <option>週末白天</option>
+              <option>週末晚上</option>
+              <option>都可以，再約時間</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-note">想先讓我們知道的事（選填）</label>
+            <textarea id="f-note" name="note" placeholder="例如：孩子平常喜歡玩什麼、對哪個遊戲最好奇"></textarea>
+          </div>
+        </div>
+        <p class="form-note">送出這份表單，代表你同意我們之後用上面留的 Email 跟你聯絡試玩時間；我們不會把這些資料用在聯絡以外的用途，也不會轉給其他人。</p>
+        <div class="submit-row">
+          <button type="submit" class="btn primary">送出預約</button>
+          <span id="form-msg" hidden>收到了！我們會透過 Email 跟你聯絡試玩時間 🎉</span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">常見問題</span>
+      <h2>你可能會想先問的事</h2>
+    </div>
+    <details class="faq-item" open>
+      <summary>試玩要花錢嗎？</summary>
+      <p class="a">不用，試玩完全免費。這個階段 App 本身也還沒有開放任何付費功能。</p>
+    </details>
+    <details class="faq-item">
+      <summary>需要下載 App 嗎？</summary>
+      <p class="a">目前是網頁版，用平板或電腦的瀏覽器打開就能玩，不需要額外安裝任何東西。</p>
+    </details>
+    <details class="faq-item">
+      <summary>一定要我自己的孩子參加嗎？</summary>
+      <p class="a">是的，試玩的對象是 5～10 歲的孩子，建議由家長全程陪同，不會讓孩子單獨跟陌生設備長時間互動。</p>
+    </details>
+    <details class="faq-item">
+      <summary>玩完之後資料會怎麼處理？</summary>
+      <p class="a">我們只會記錄觀察到的使用情況（例如哪裡卡住、孩子的反應），不會留下足以辨識孩子身分的資訊。</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>🏝️ 腦力小島 · 開發中的作品，這個頁面僅供受邀家庭使用</span>
+    <span>聯絡信箱：<code>[待填]</code></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var form = document.getElementById('reserve-form');
+  var msg = document.getElementById('form-msg');
+  // 這個表單只是畫面示意，不會把任何資料送到任何地方或任何伺服器；
+  // 送出時只在頁面上顯示感謝訊息，純前端行為，沒有 fetch／XHR。
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    msg.hidden = false;
+    form.querySelector('button[type=submit]').disabled = true;
+  });
+})();
+</script>
