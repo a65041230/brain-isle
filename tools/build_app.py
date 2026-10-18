@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""把 brain-isle/brain-isle.html 轉成可包裝成原生 App 的 app/www/index.html。
+
+把原本從 cdnjs／jsdelivr／Google Fonts 載入的 three.js、OrbitControls.js、字型
+全部下載下來放進 app/www/vendor/，並把 index.html 裡的網址改成本機相對路徑。
+這樣包成原生 App 之後，孩子的裝置不會對外連線到任何第三方伺服器。
+
+用法：
+    python tools/build_app.py
+
+執行後請用任何靜態伺服器打開 app/www/index.html，在瀏覽器的「網路」分頁確認
+沒有任何外部網址的請求（見 docs/packaging.md 的驗證步驟）。
+"""
+import hashlib
+import json
+import re
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC_HTML = ROOT / "brain-isle" / "brain-isle.html"
+APP_WWW = ROOT / "app" / "www"
+VENDOR = APP_WWW / "vendor"
+
+CHROME_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+)
+
+# 與 brain-isle.html 目前實際載入的網址、版本一致（見該檔案 <head> 與結尾 <script> 標籤）。
+THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+ORBIT_URL = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
+FONTS_CSS_URL = (
+    "https://fonts.googleapis.com/css2?"
+    "family=Fredoka:wght@500;700&family=Noto+Sans+TC:wght@500;700&display=swap"
+)
+
+
+def fetch(url: str, user_agent: str = CHROME_UA) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": user_agent})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read()
+
+
+def sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def build_three(manifest: list) -> None:
+    three_dir = VENDOR / "three"
+    three_dir.mkdir(parents=True, exist_ok=True)
+
+    three_js = fetch(THREE_URL)
+    (three_dir / "three.min.js").write_bytes(three_js)
+    manifest.append({
+        "file": "vendor/three/three.min.js",
+        "source": THREE_URL,
+        "version": "r128",
+        "license": "MIT (three.js)",
+        "sha256": sha256_hex(three_js),
+    })
+
+    orbit_js = fetch(ORBIT_URL)
+    (three_dir / "OrbitControls.js").write_bytes(orbit_js)
+    manifest.append({
+        "file": "vendor/three/OrbitControls.js",
+        "source": ORBIT_URL,
+        "version": "0.128.0 (r128 examples)",
+        "license": "MIT (three.js examples)",
+        "sha256": sha256_hex(orbit_js),
+    })
+    print(f"three.js 下載完成：{len(three_js)} bytes、OrbitControls.js：{len(orbit_js)} bytes")
+
+
+def build_fonts(manifest: list) -> None:
+    fonts_dir = VENDOR / "fonts"
+    files_dir = fonts_dir / "files"
+    files_dir.mkdir(parents=True, exist_ok=True)
+
+    css_text = fetch(FONTS_CSS_URL).decode("utf-8")
+
+    url_pattern = re.compile(r"url\((https://fonts\.gstatic\.com/[^)]+)\)")
+    font_urls = sorted(set(url_pattern.findall(css_text)))
+    print(f"Google Fonts CSS 裡找到 {len(font_urls)} 個字型檔案網址，開始下載…")
+
+    url_to_local = {}
+    for i, font_url in enumerate(font_urls, 1):
+        data = fetch(font_url)
+        # 用 Chrome UA 向這支 Google Fonts CSS2 API 要字型，一律回傳 .woff2；
+        # 不要用 URL 字串自己切副檔名（遇過一次性的格式異常回應會切出含 "/" 的壞檔名）。
+        if not font_url.endswith(".woff2"):
+            raise RuntimeError(f"預期是 .woff2 字型網址，但收到非預期格式：{font_url}")
+        local_name = f"{sha256_hex(font_url.encode())[:16]}.woff2"
+        (files_dir / local_name).write_bytes(data)
+        url_to_local[font_url] = f"files/{local_name}"
+        manifest.append({
+            "file": f"vendor/fonts/files/{local_name}",
+            "source": font_url,
+            "version": "Google Fonts CSS2 API snapshot（見下方 CSS 來源網址）",
+            "license": "SIL Open Font License 1.1（Fredoka、Noto Sans TC 均為 OFL 授權字型）",
+            "sha256": sha256_hex(data),
+        })
+        if i % 20 == 0 or i == len(font_urls):
+            print(f"  已下載 {i}/{len(font_urls)}")
+
+    def replace_url(m: re.Match) -> str:
+        return f"url({url_to_local[m.group(1)]})"
+
+    local_css = url_pattern.sub(replace_url, css_text)
+    (fonts_dir / "fonts.css").write_text(local_css, encoding="utf-8")
+    manifest.append({
+        "file": "vendor/fonts/fonts.css",
+        "source": FONTS_CSS_URL,
+        "version": "Google Fonts CSS2 API snapshot（下載當天的版本，Google 之後可能更新字型版本）",
+        "license": "CSS 本身是版面用途，字型授權見各 woff2 項目",
+        "sha256": sha256_hex(local_css.encode("utf-8")),
+    })
+    print(f"字型 CSS 已改寫成本機路徑：{fonts_dir / 'fonts.css'}")
+
+
+def wrap_as_standalone_document(html: str) -> str:
+    """brain-isle.html 是給 Artifact 平台包裝用的「無頭片段」（沒有 <!DOCTYPE>、<html>、
+    <meta charset>，由 Artifact 平台發布時自動補上文件骨架、charset、viewport）。
+    原生 App（Capacitor webview）沒有這層平台幫忙包裝，所以這裡要自己補成一份完整、
+    獨立可開啟的 HTML 文件，避免瀏覽器用錯編碼猜測（造成中文亂碼）。
+    """
+    marker = "</style>"
+    idx = html.index(marker) + len(marker)
+    head_extra, body_part = html[:idx], html[idx:]
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="zh-Hant-TW">\n'
+        "<head>\n"
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        f"{head_extra}\n"
+        "</head>\n"
+        "<body>\n"
+        f"{body_part}\n"
+        "</body>\n"
+        "</html>\n"
+    )
+
+
+def build_html() -> None:
+    html = SRC_HTML.read_text(encoding="utf-8")
+
+    # 拿掉對 Google Fonts 伺服器的 preconnect（本機版不需要預先連線）
+    html = re.sub(
+        r'\s*<link rel="preconnect" href="https://fonts\.googleapis\.com">\n',
+        "\n",
+        html,
+    )
+    html = re.sub(
+        r'\s*<link rel="preconnect" href="https://fonts\.gstatic\.com" crossorigin>\n',
+        "\n",
+        html,
+    )
+
+    # 字型 stylesheet 改成本機檔案
+    html = re.sub(
+        r'<link rel="stylesheet" href="https://fonts\.googleapis\.com/css2\?[^"]*">',
+        '<link rel="stylesheet" href="vendor/fonts/fonts.css">',
+        html,
+    )
+
+    # three.js / OrbitControls.js 改成本機檔案
+    html = html.replace(
+        f'<script src="{THREE_URL}"></script>',
+        '<script src="vendor/three/three.min.js"></script>',
+    )
+    html = html.replace(
+        f'<script src="{ORBIT_URL}"></script>',
+        '<script src="vendor/three/OrbitControls.js"></script>',
+    )
+
+    remaining = re.findall(r'https?://[a-zA-Z0-9./?_=&%:;@+-]+', html)
+    if remaining:
+        print("警告：index.html 裡還留著外部網址，請人工檢查：")
+        for u in remaining:
+            print(f"  - {u}")
+    else:
+        print("確認：app/www/index.html 裡沒有任何外部網址。")
+
+    html = wrap_as_standalone_document(html)
+
+    APP_WWW.mkdir(parents=True, exist_ok=True)
+    (APP_WWW / "index.html").write_text(html, encoding="utf-8")
+    print(f"已寫入 {APP_WWW / 'index.html'}")
+
+
+def main() -> None:
+    manifest: list = []
+    build_three(manifest)
+    build_fonts(manifest)
+    build_html()
+
+    manifest_path = VENDOR / "LICENSES.json"
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(f"已寫入授權與雜湊清單：{manifest_path}（共 {len(manifest)} 個檔案）")
+    print("完成。接下來請依 docs/packaging.md 的步驟驗證並打包。")
+
+
+if __name__ == "__main__":
+    main()
