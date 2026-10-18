@@ -2151,6 +2151,22 @@ function silhouetteSVG(set) {
   }
   return `<svg viewBox="0 0 ${size} ${size}" width="72" height="72" aria-hidden="true">${rects}</svg>`;
 }
+// 讓可以轉動的 3D 題目整個落在「上方標題列」和「下方作答面板」之間的空白處（影子偵探、方塊建築師共用）：
+// 用 setViewOffset 把畫面中心往上移，再依可見高度算鏡頭距離，手機直式也不會被作答面板蓋住。
+// needH／needW：題目在世界座標大約佔多高、多寬；離開場景時要 camera.clearViewOffset()
+function fitAbovePanel(panel, { needH, needW, target, dir }) {
+  // 上方標題列在手機上會折成兩排（今日任務那排），所以量裡面按鈕實際最低到哪
+  const bars = [...$('topbar').querySelectorAll('*')].filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect().bottom);
+  const w = innerWidth, h = innerHeight, top = Math.max(60, ...bars) + 8, bottom = panel && !panel.hidden ? panel.offsetHeight + 24 : 0;
+  const visH = Math.max(120, h - top - bottom), shift = Math.round((bottom - top) / 2);
+  camera.setViewOffset(w, h, 0, shift, w, h);
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const d = Math.max(needH / (2 * half * (visH / h)), needW / (2 * half * camera.aspect));
+  controls.minDistance = Math.min(4.5, d * 0.7); controls.maxDistance = Math.max(11, d * 1.4);
+  controls.target.set(...target);
+  camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(...dir).normalize(), d);
+  controls.update();
+}
 const SHADOW_VIEW_NAME = { front: '正面', side: '右邊', top: '上面' };
 // 「👀 從這邊看」標記放的位置（積木外面一點），讓孩子轉動畫面後還知道正面／右邊／上面在哪
 const SHADOW_EYE_POS = { front: [0, -0.35, 2.25], side: [2.25, -0.35, 0], top: [0, 3.25, 0] };   // 放在地板邊緣外，不擋住積木
@@ -2198,21 +2214,7 @@ const Shadow = {
     this.start();
     this.frame();   // 題目和選項排好之後才量得到下方面板的高度
   },
-  // 讓積木整個落在「上方標題列」和「下方選項面板」之間的空白處：
-  // 用 setViewOffset 把畫面中心往上移，再依可見高度算鏡頭距離，手機直式也不會被選項蓋住
-  frame() {
-    const w = innerWidth, h = innerHeight, top = 72, panel = $('shadow-ui').offsetHeight + 24;
-    const visH = Math.max(120, h - top - panel), shift = Math.round((panel - top) / 2);
-    camera.setViewOffset(w, h, 0, shift, w, h);
-    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const needH = 4.6, needW = 4.4;   // 積木＋地板＋👀 標記大約佔的範圍（世界座標）
-    const d = Math.max(needH / (2 * half * (visH / h)), needW / (2 * half * camera.aspect));
-    controls.minDistance = Math.min(5, d * 0.7); controls.maxDistance = Math.max(11, d * 1.4);
-    const dir = new THREE.Vector3(0.8, 1.6, 7.6).normalize();
-    controls.target.set(0, 1, 0);
-    camera.position.copy(controls.target).addScaledVector(dir, d);
-    controls.update();
-  },
+  frame() { fitAbovePanel($('shadow-ui'), { needH: 4.6, needW: 4.4, target: [0, 1, 0], dir: [0.8, 1.6, 7.6] }); },   // 積木＋地板＋👀 標記的範圍
   exit() {
     $('shadow-ui').hidden = true;
     camera.clearViewOffset();
@@ -2362,7 +2364,10 @@ const BlockGame = {
     $('blk-say').innerHTML = `${this.stage === 1 ? '轉一轉看看旁邊的模型，照樣子堆起來' : '照著圖的樣子，把方塊放進格子裡'}<small>第 ${this.q + 1} 題 / ${this.total}</small>`;
     this.renderGrid();
     this.renderDots();
+    this.frame();   // 面板內容排好之後才量得到高度（第 2、3 階段多了圖，面板比較高）
   },
+  // 模型落在標題列和作答面板之間；模型範圍約寬 2.7、高 2.9，加上地板
+  frame() { fitAbovePanel($('blk-ui'), { needH: 4.2, needW: 4.2, target: [0, 1.1, 0], dir: [2.8, 1.9, 5.4] }); },
   buildTarget(h) {
     const palette = ['#ff9a5c', '#ffd23f', '#7ad1ff', '#8a5cff', '#6cd97a'];
     for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) for (let y = 0; y < h[z][x]; y++) {
@@ -2428,13 +2433,14 @@ const BlockGame = {
     App.setTitle('🧊 方塊建築師', '');
     controls.enabled = true;
     this.prevCam = { min: controls.minDistance, max: controls.maxDistance, minP: controls.minPolarAngle, maxP: controls.maxPolarAngle };
-    controls.minDistance = 4.5; controls.maxDistance = 9; controls.minPolarAngle = 0.2; controls.maxPolarAngle = 1.4;
-    camera.position.set(2.8, 3.0, 5.4); controls.target.set(0, 1.1, 0); controls.update();
+    controls.minPolarAngle = 0.2; controls.maxPolarAngle = 1.4;
     this.age = (Save.kid() || {}).age || '7-8';
     this.showSelect();
+    this.frame();
   },
   exit() {
     $('blk-ui').hidden = true; $('blk-select').hidden = true;
+    camera.clearViewOffset();
     controls.enabled = false;
     if (this.prevCam) Object.assign(controls, { minDistance: this.prevCam.min, maxDistance: this.prevCam.max, minPolarAngle: this.prevCam.minP, maxPolarAngle: this.prevCam.maxP });
   },
