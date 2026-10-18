@@ -349,7 +349,7 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
     <button class="pad pad-0" data-i="0" aria-label="貓咪">🐱</button>
     <button class="pad pad-1" data-i="1" aria-label="狐狸">🦊</button>
     <button class="pad pad-2" data-i="2" aria-label="海龜">🐢</button>
-    <button class="pad pad-3" data-i="3" aria-label="薩摩耶">🐶</button>
+    <button class="pad pad-3" data-i="3" aria-label="薩摩耶">🐩</button>
   </div>
   <div class="mode" id="mem-mode"></div>
 </section>
@@ -584,7 +584,7 @@ function toast(msg) {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const AGES = { '5-6': '5～6 歲', '7-8': '7～8 歲', '9-10': '9～10 歲' };
 const START_PATTERN = { '5-6': 1, '7-8': 3, '9-10': 5 };     // 規律工廠依年齡決定起始難度
-const BUDDIES = { cat: ['🐱', '貓咪'], fox: ['🦊', '狐狸'], sam: ['🐶', '薩摩耶'], turtle: ['🐢', '海龜'] };
+const BUDDIES = { cat: ['🐱', '貓咪'], fox: ['🦊', '狐狸'], sam: ['🐩', '薩摩耶'], turtle: ['🐢', '海龜'] };
 const KID_PROG = (age = '7-8') => ({
   shells: 0,
   code: { stars: {} },                                      // 每關最好的星星數
