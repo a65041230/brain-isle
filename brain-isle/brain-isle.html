@@ -502,8 +502,8 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
     <section id="p-plan">
       <h3>免費與 Plus</h3>
       <div class="plans">
-        <div class="plan"><b>免費</b><ul><li>記憶小島、規律工廠、紅綠燈小貓：全部免費</li><li>影子偵探：全部免費（即將推出）</li><li>每個 Plus 遊戲的第 1 階段都能免費試玩</li></ul></div>
-        <div class="plan plus"><b>Plus（規劃中）</b><ul><li>程式船長第 2 階段：用「重複」把程式變短</li><li>方塊建築師、天平小島的進階階段（即將推出）</li><li>之後的新關卡與新遊戲</li></ul></div>
+        <div class="plan"><b>免費</b><ul><li>記憶小島、規律工廠、紅綠燈小貓、影子偵探：全部免費</li><li>每個 Plus 遊戲的第 1 階段都能免費試玩</li></ul></div>
+        <div class="plan plus"><b>Plus（規劃中）</b><ul><li>程式船長第 2 階段：用「重複」把程式變短</li><li>方塊建築師、天平小島的進階階段</li><li>之後的新關卡與新遊戲</li></ul></div>
       </div>
       <p style="margin-top:10px">Plus 目前<b>還沒有開放購買</b>，這個版本不會向你收任何費用。</p>
       <label class="toggle"><input type="checkbox" id="p-preview"> 開發預覽：解鎖全部 Plus 內容（測試用，不收費）</label>
@@ -1046,13 +1046,13 @@ const Hub = {
     // 燈塔（影子偵探）
     const [lx, lz] = at('shadow'), lh = makeLighthouse(); lh.position.set(lx, this.topAt(lx, lz), lz); S.add(lh);
     this.anchors.shadow = new THREE.Vector3(lx, this.topAt(lx, lz) + 3.2, lz);
-    // 木工坊（方塊建築師，即將推出）
+    // 木工坊（方塊建築師）
     const [wx, wz] = at('build'), wy = this.topAt(wx, wz);
     mesh(boxGeo(1.2, 0.75, 0.9), mat('#e8d2a8'), wx, wy + 0.38, wz, S);
     const roof = mesh(new THREE.ConeGeometry(0.95, 0.6, 4), mat('#c25a3a'), wx, wy + 1.05, wz, S); roof.rotation.y = Math.PI / 4; roof.scale.set(1.2, 1, 0.95);
     ['#ff6b6b', '#ffd23f', '#3a8fff', '#4cc35a'].forEach((c, i) => mesh(boxGeo(0.2), mat(c), wx + 0.75 + (i % 2) * 0.22, wy + 0.1 + (i > 1 ? 0.2 : 0), wz + 0.3, S));
     this.anchors.build = new THREE.Vector3(wx, wy + 1.8, wz);
-    // 貝殼市集（天平小島，即將推出）
+    // 貝殼市集（天平小島）
     const [mx, mz] = at('scale'), my = this.topAt(mx, mz);
     for (const [ox, oz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) mesh(boxGeo(0.07, 0.9, 0.07), mat('#8a5a2a'), mx + ox, my + 0.45, mz + oz, S);
     for (let i = 0; i < 4; i++) mesh(boxGeo(0.28, 0.06, 0.8), mat(i % 2 ? '#ffffff' : '#ff7a5c'), mx - 0.42 + i * 0.28, my + 0.95, mz, S);
@@ -2593,8 +2593,11 @@ const Parent = {
       ['找規律', (d.pattern.best || 1) / 9, `難度 ${d.pattern.best || 1}/9`],
       ['認知彈性', (d.pattern.sortBest || 0) / 100, d.pattern.sortBest ? `答對 ${d.pattern.sortBest}%` : '還沒玩'],
       ['專注（先停一下）', (d.gonogo.best || 0) / 100, d.gonogo.rounds ? `答對 ${d.gonogo.best}%` : '還沒玩'],
+      ['換角度思考', (d.shadow.best || 0) / 8, d.shadow.rounds ? `答對 ${d.shadow.best}/8` : '還沒玩'],
+      ['空間推理', (d.build.best || 0) / 3, d.build.rounds ? `最高 ${d.build.best} 顆星` : '還沒玩'],
+      ['數感', (d.scale.best || 0) / 3, d.scale.rounds ? `最高 ${d.scale.best} 顆星` : '還沒玩'],
     ];
-    $('p-skills').innerHTML = skills.map(([n, v, t]) => `<div class="bar"><span>${n}</span><span class="track"><span class="fill" style="width:${Math.round(v * 100)}%"></span></span><span class="v">${t}</span></div>`).join('') + '<p style="color:var(--muted);font-size:13px;margin-top:6px">空間推理、換角度思考、數感：遊戲推出後會顯示在這裡。</p>';
+    $('p-skills').innerHTML = skills.map(([n, v, t]) => `<div class="bar"><span>${n}</span><span class="track"><span class="fill" style="width:${Math.round(v * 100)}%"></span></span><span class="v">${t}</span></div>`).join('');
     $('p-cards').innerHTML = cardsHtml();
     $('p-preview').checked = !!Save.root.plusPreview;
     $('p-voice').checked = !!s.voice;
@@ -2646,7 +2649,7 @@ const Setup = {
       <div class="keypad" id="setup-keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, ''].map((k) => k === '' ? '<span></span>' : `<button data-k="${k}" aria-label="${k === '⌫' ? '刪除' : k}">${k}</button>`).join('')}</div>
       <p class="err" id="setup-err"></p><p class="hint">忘記密碼時，可以回答一題大人的乘法題來重設。</p>`;
     if (p === 'plans') html = `<span class="for">給爸爸媽媽看</span><h2 id="setup-title">免費與 Plus</h2>
-      <div class="plans"><div class="plan"><b>免費</b><ul><li>記憶小島、規律工廠、紅綠燈小貓：全部免費</li><li>影子偵探：全部免費（即將推出）</li><li>每個 Plus 遊戲的第 1 階段都能免費試玩</li></ul></div>
+      <div class="plans"><div class="plan"><b>免費</b><ul><li>記憶小島、規律工廠、紅綠燈小貓、影子偵探：全部免費</li><li>每個 Plus 遊戲的第 1 階段都能免費試玩</li></ul></div>
       <div class="plan plus"><b>Plus（規劃中）</b><ul><li>程式船長第 2 階段之後</li><li>方塊建築師、天平小島的進階階段</li><li>每月新關卡、家長成長報告</li></ul></div></div>
       <p>Plus 目前<b>還沒有開放購買</b>，這個版本不會收任何費用。之後開放時，購買只會出現在家長專區。</p>`;
     if (p === 'handoff') html = `<h2 id="setup-title">設定完成！</h2><p>請把裝置交給孩子 🙌</p><p class="hint">之後點右上角的 👪，輸入家長密碼就能回來調整。</p>`;
