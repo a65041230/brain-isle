@@ -28,7 +28,7 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
 .num { font-family: var(--f-num); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* 玩具按鈕 */
-.btn { font-weight: 700; border: 0; border-radius: 18px; padding: 12px 22px; font-size: 18px; background: var(--paper); color: var(--ink); box-shadow: 0 5px 0 rgba(29, 43, 68, 0.22); }
+.btn { font-weight: 700; border: 0; border-radius: 18px; padding: 12px 22px; font-size: 18px; min-height: 48px; min-width: 48px; background: var(--paper); color: var(--ink); box-shadow: 0 5px 0 rgba(29, 43, 68, 0.22); }
 .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(29, 43, 68, 0.22); }
 .btn.primary { background: var(--coral); color: #fff; box-shadow: 0 5px 0 #c4513a; }
 .btn.sun { background: var(--sun); box-shadow: 0 5px 0 #c9a000; }
@@ -262,7 +262,7 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
   .pad { height: 74px; font-size: 36px; }
   .choice { width: 92px; height: 88px; }
   .palette .ccard { width: 64px; height: 60px; }
-  .round { width: 46px; height: 46px; font-size: 21px; }
+  .round { width: 48px; height: 48px; font-size: 22px; }
   .blkgrid { grid-template-columns: repeat(3, 64px); }
   .blkcell { height: 64px; font-size: 13px; }
   .view svg { width: 52px; height: auto; }
@@ -282,6 +282,9 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
 #toast .t { background: var(--ink); color: #fff; border-radius: 14px; padding: 8px 16px; font-weight: 700; font-size: 15px; text-align: center; transition: opacity 0.4s; }
 #toast .t.out { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { #qmark { animation: none; } .modal-card { animation: none; } }
+/* 家長專區「減少動態」開關：關掉晃動、閃爍、彈跳這類比較刺激的動畫，畫面本身的內容不變 */
+body.reduce-motion #qmark, body.reduce-motion .modal-card { animation: none; }
+body.reduce-motion .choice.no, body.reduce-motion .rule.flash, body.reduce-motion .pad.lit { animation: none; }
 </style>
 
 <canvas id="gl" aria-label="腦力小島的 3D 場景"></canvas>
@@ -513,6 +516,11 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
       <label class="toggle" style="background:#eef3fa"><input type="checkbox" id="p-voice"> 用語音念題目（需要裝置支援中文語音）</label>
     </section>
     <section>
+      <h3>畫面與動態</h3>
+      <label class="toggle" style="background:#eef3fa"><input type="checkbox" id="p-motion"> 減少動態：關掉晃動、閃爍這類比較刺激的畫面效果</label>
+      <label class="toggle" style="background:#eef3fa;margin-top:8px"><input type="checkbox" id="p-shadows"> 開啟陰影（手機比較舊、畫面會頓的話可以關掉）</label>
+    </section>
+    <section>
       <h3>隱私</h3>
       <p>沒有廣告、不收集孩子的個人資料（只有暱稱和年齡層），也沒有跟 AI 聊天的功能。遊玩進度只存在這台裝置的瀏覽器裡，清除瀏覽器資料就會一起消失。</p>
       <div class="row-btns"><button class="btn" id="p-reset">重設目前孩子的進度</button></div>
@@ -595,11 +603,12 @@ const KID_PROG = (age = '7-8') => ({
   build: { best: 0, rounds: 0, avgTries: 0 },               // 最好的星星、玩了幾局、平均要重排幾次才對
   scale: { best: 0, rounds: 0 },                            // 最好的星星、玩了幾局
   island: { owned: [] },                                    // 用貝殼買的裝飾
+  tutorials: {},                                            // 哪些遊戲已經看過新手示範
   daily: { date: '', done: [], seconds: 0, bonus: false },
 });
 const ROOT_DEFAULTS = () => ({
   v: 2, setupDone: false, pin: null, plusPreview: false, kids: [], current: null,
-  settings: { limit: 20, sound: true, voice: true, bed: '21:00', breakRemind: true },
+  settings: { limit: 20, sound: true, voice: true, bed: '21:00', breakRemind: true, reduceMotion: false, shadows: true },
 });
 const hashPin = (p) => { let h = 2166136261; for (const c of 'brain-isle:' + p) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
@@ -670,6 +679,17 @@ const GAMES = [
 const game = (id) => GAMES.find((g) => g.id === id);
 const hasPlus = () => !!Save.root.plusPreview;   // 之後接上真的購買時，換成檢查購買紀錄
 function stageOpen(g, stage) { return g.plan === 'free' || stage <= (g.freeStages || 0) || hasPlus(); }
+
+// ───────────── 新手示範：每個遊戲第一次玩之前，先看 2～3 步怎麼玩 ─────────────
+const TUTORIALS = {
+  code: ['把「前進」「左轉」「右轉」的指令卡放進下面的格子裡。', '排好了按「出發」，看小船照著卡片走。', '撞到礁石或沒到燈塔？拿掉錯的卡片，再排一次。'],
+  memory: ['仔細看小動物亮起來的順序。', '輪到你了，照一樣的順序點一次。', '記得越多個，星星越多顆！'],
+  pattern: ['看輸送帶上排好的箱子，找出規律。', '選出接下來應該出現的那一個。', '看到畫面閃一下，表示規則換了，要重新看規則喔。'],
+  gonogo: ['看到貓咪出現，快按一下！', '看到狐狸出現，不要按。', '看清楚再按，按錯會算錯喔。'],
+  shadow: ['拖曳畫面，轉一轉積木，從不同角度看看。', '比一比，找出跟積木影子一樣的那一個。', '選對了會有提示，答錯也會告訴你正確答案。'],
+  build: ['看旁邊的樣子（模型或圖片）。', '點格子放方塊，再點一下會往上疊一層。', '堆得跟樣子一樣了，按「完成」檢查。'],
+  scale: ['看天平兩邊放了什麼。', '用按鈕或點選回答問題，天平會跟著動。', '答對了、或配平了，按「完成」繼續下一題。'],
+};
 
 // ───────────── 聲音：WebAudio 即時合成，不需要音檔 ─────────────
 const Sound = (() => {
@@ -761,8 +781,13 @@ if (typeof THREE === 'undefined' || !THREE.OrbitControls) {
   throw new Error('three.js 沒有載入');
 }
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = Save.s.shadows !== false;   // 家長專區可以關掉，給比較舊的手機用
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.classList.toggle('reduce-motion', !!Save.s.reduceMotion);
+function applyDisplaySettings() {
+  renderer.shadowMap.enabled = Save.s.shadows !== false;
+  document.body.classList.toggle('reduce-motion', !!Save.s.reduceMotion);
+}
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false; controls.enabled = false;
@@ -1540,7 +1565,28 @@ const Memory = {
 // ───────────── 場景四：規律工廠 ─────────────
 const COLORS = { red: '#ff5a5a', yellow: '#ffd23f', blue: '#3a8fff', green: '#4cc35a' };
 const COLOR_KEYS = Object.keys(COLORS), SHAPES = ['cube', 'ball', 'cone', 'can'], SIZES = [0.62, 0.82, 1.04];
+// 色弱友善：3D 物體本身也貼上跟 2D 選項一樣的顏色記號（一律面向鏡頭），不是只有選項按鈕看得到記號
+const COLOR_BADGE_TEX = {};
+function colorBadgeTexture(colorKey) {
+  if (COLOR_BADGE_TEX[colorKey]) return COLOR_BADGE_TEX[colorKey];
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+  const ctx = cv.getContext('2d');
+  ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.stroke();
+  ctx.fillStyle = COLORS[colorKey]; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(COLOR_MARK[colorKey], 32, 35);
+  return (COLOR_BADGE_TEX[colorKey] = new THREE.CanvasTexture(cv));
+}
+function addColorBadge(obj, colorKey, y = 0.5) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: colorBadgeTexture(colorKey), depthTest: false }));
+  sp.scale.set(0.26, 0.26, 1); sp.position.set(0, y, 0);
+  obj.add(sp);
+  return sp;
+}
 const COLOR_NAME = { red: '紅', yellow: '黃', blue: '藍', green: '綠' }, SHAPE_NAME = { cube: '方塊', ball: '球', cone: '三角錐', can: '圓柱' };
+// 色弱友善：形狀已經能分辨「形狀」這個屬性，但「顏色」本身（尤其紅／綠）不能只靠色相分辨，
+// 每種顏色另外配一個固定的小記號，玩久了孩子會記住「記號＝顏色」，不用只看色相
+const COLOR_MARK = { red: '●', yellow: '▲', blue: '■', green: '◆' };
 const sameItem = (a, b) => a.shape === b.shape && a.color === b.color && a.size === b.size;
 // 題型由簡單到難：顏色交替 → 形狀交替 → AAB → ABB → ABC → AABB → 大小變化 → 兩種屬性一起變
 function genPattern(level) {
@@ -1583,7 +1629,8 @@ function itemSVG(it) {
     cone: `<path d="M32 ${34 - s * 1.05} L${32 + s} ${34 + s * 0.85} H${32 - s} Z" fill="${c}" stroke-linejoin="round"/><path d="M32 ${34 - s * 1.05} L${32 - s * 0.35} ${34 + s * 0.85}" stroke="${hi}" stroke-width="4"/>`,
     can: `<rect x="${32 - s * 0.8}" y="${34 - s * 0.8}" width="${s * 1.6}" height="${s * 1.7}" rx="3" fill="${c}"/><ellipse cx="32" cy="${34 - s * 0.8}" rx="${s * 0.8}" ry="${s * 0.3}" fill="${hi}"/>`,
   }[it.shape];
-  return `<svg viewBox="-12 -12 88 88" width="78" height="78" aria-hidden="true">${body}</svg>`;
+  const mark = `<circle cx="-2" cy="-2" r="11" fill="#fff" stroke="rgba(0,0,0,.15)" stroke-width="1.5"/><text x="-2" y="2" font-size="13" text-anchor="middle" fill="${c}" font-weight="700">${COLOR_MARK[it.color]}</text>`;
+  return `<svg viewBox="-12 -12 88 88" width="78" height="78" aria-hidden="true">${body}${mark}</svg>`;
 }
 const Pattern = {
   scene: new THREE.Scene(), items: [], level: 1, q: 0, results: [], streak: 0, wrongStreak: 0, firstTry: true, cur: null, busy: false,
@@ -1687,6 +1734,7 @@ const Pattern = {
   makeItem(it) {
     const m = mesh(itemGeo(it.shape), mat(COLORS[it.color]), 0, 0, 0, this.scene);
     m.scale.setScalar(SIZES[it.size]);
+    addColorBadge(m, it.color, 0.75 / SIZES[it.size]);
     return m;
   },
   ask() {
@@ -2407,7 +2455,22 @@ const App = {
     }
     if (this.isBedtime()) { this.bedScreen(); return; }
     if (this.overLimit()) { this.restScreen(); return; }
-    this.go(id);
+    this.showTutorial(id, () => this.go(id));
+  },
+  // 每個遊戲第一次玩之前，先看 2～3 步新手示範（看過一次就不會再自動出現，可開語音念）
+  showTutorial(id, after) {
+    const steps = TUTORIALS[id] || [];
+    if (!steps.length || Save.d.tutorials[id]) { after(); return; }
+    const g = game(id);
+    let i = 0;
+    const show = () => {
+      const last = i === steps.length - 1;
+      Voice.say(steps[i]);
+      this.modal(g.icon, `${g.name}怎麼玩？`, `<p>${steps[i]}</p><p class="hint">第 ${i + 1} / ${steps.length} 步</p>`, [
+        { label: last ? '知道了，開始玩！' : '下一步 ▶', cls: 'primary', fn: () => { if (last) { Save.d.tutorials[id] = true; Save.put(); after(); } else { i++; show(); } } },
+      ]);
+    };
+    show();
   },
   overLimit() { const lim = Save.s.limit; return lim > 0 && Save.d.daily.seconds >= lim * 60; },
   // 睡覺時間：從家長設定的時間到早上 7 點
@@ -2528,6 +2591,8 @@ const Parent = {
     $('p-preview').onchange = (e) => { Save.root.plusPreview = e.target.checked; Save.put(); toast(e.target.checked ? 'Plus 預覽開啟（測試用，不收費）' : 'Plus 預覽關閉'); };
     $('p-voice').onchange = (e) => { Save.s.voice = e.target.checked; Save.put(); };
     $('p-break').onchange = (e) => { Save.s.breakRemind = e.target.checked; Save.put(); };
+    $('p-motion').onchange = (e) => { Save.s.reduceMotion = e.target.checked; Save.put(); applyDisplaySettings(); };
+    $('p-shadows').onchange = (e) => { Save.s.shadows = e.target.checked; Save.put(); applyDisplaySettings(); };
     $('p-pin').onclick = () => { $('parent').hidden = true; Setup.open('pin'); };
     $('p-tour').onclick = () => { $('parent').hidden = true; Setup.open('tour'); };
     $('p-kid-add').onclick = () => {
@@ -2601,6 +2666,8 @@ const Parent = {
     $('p-cards').innerHTML = cardsHtml();
     $('p-preview').checked = !!Save.root.plusPreview;
     $('p-voice').checked = !!s.voice;
+    $('p-motion').checked = !!s.reduceMotion;
+    $('p-shadows').checked = s.shadows !== false;
     $('p-break').checked = !!s.breakRemind;
   },
 };
