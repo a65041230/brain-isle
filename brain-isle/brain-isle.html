@@ -2109,7 +2109,7 @@ function footprintSVG(fp) {
 }
 const BlockGame = {
   scene: new THREE.Scene(), group: new THREE.Group(), stage: 1, heights: null, target: null,
-  q: 0, total: 6, tries: 0, totalTries: 0, results: [],
+  q: 0, total: 6, tries: 0, totalTries: 0, results: [], busy: false,
   init() {
     const S = this.scene;
     S.background = new THREE.Color('#f3e6c8');
@@ -2147,7 +2147,7 @@ const BlockGame = {
   },
   start() { this.q = 0; this.results = []; this.totalTries = 0; this.ask(); },
   ask() {
-    this.qid = (this.qid || 0) + 1; this.tries = 0;
+    this.qid = (this.qid || 0) + 1; this.tries = 0; this.busy = false;
     const maxH = BUILD_MAXH[this.age] || 3, emptyP = BUILD_EMPTY[this.age] || 0.2;
     this.target = genHeights(maxH, emptyP);
     this.heights = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
@@ -2184,11 +2184,13 @@ const BlockGame = {
     this.renderGrid();
   },
   check() {
+    if (this.busy) return;
     this.tries++;
     const ok = this.stage === 1 ? heightsEq(this.heights, this.target)
       : this.stage === 2 ? profilesEq(this.heights, this.target)
       : profilesEq(this.heights, this.target) && footprintEq(footprint(this.heights), footprint(this.target));
     if (ok) {
+      this.busy = true;
       this.totalTries += this.tries;
       this.results[this.q] = this.tries;
       Sound.play('ok');
@@ -2351,7 +2353,7 @@ const ScaleGame = {
   },
   // 第 2、3 階段：調整數量讓天平平衡（放錯可以再試，記錄要試幾次）
   askAdjust() {
-    this.qid = (this.qid || 0) + 1; this.tries = 0;
+    this.qid = (this.qid || 0) + 1; this.tries = 0; this.busy = false;
     const max = SCALE_MAX[this.age] || 10;
     if (this.stage === 2) {
       this.cur = { leftN: randInt(1, max), leftIcon: '🐚', leftW: 1, rightIcon: '🐚', rightW: 1 };
@@ -2380,8 +2382,10 @@ const ScaleGame = {
     this.renderAdjust();
   },
   checkAdjust() {
+    if (this.busy) return;
     this.tries++;
     if (this.rightN === this.cur.target) {
+      this.busy = true;
       this.totalTries += this.tries;
       this.results[this.q] = this.tries;
       Sound.play('ok');
