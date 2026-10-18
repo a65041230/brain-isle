@@ -205,6 +205,7 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
 .plan b { font-size: 16px; }
 .plan ul { margin: 6px 0 0; padding-left: 1.2em; }
 .toggle { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #fff6d6; margin-top: 10px; font-size: 14px; }
+.toggle[hidden] { display: none; }
 .toggle input { width: 22px; height: 22px; accent-color: var(--plus); flex: none; }
 .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .linkbtn { border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 14px; }
@@ -509,7 +510,8 @@ body.reduce-motion .choice.no, body.reduce-motion .rule.flash, body.reduce-motio
         <div class="plan plus"><b>Plus（規劃中）</b><ul><li>程式船長第 2 階段：用「重複」把程式變短</li><li>方塊建築師、天平小島的進階階段</li><li>之後的新關卡與新遊戲</li></ul></div>
       </div>
       <p style="margin-top:10px">Plus 目前<b>還沒有開放購買</b>，這個版本不會向你收任何費用。</p>
-      <label class="toggle"><input type="checkbox" id="p-preview"> 開發預覽：解鎖全部 Plus 內容（測試用，不收費）</label>
+      <p class="toggle" id="p-trial-note" hidden>🎁 試玩期間：Plus 的內容也全部免費開放，不用另外解鎖。</p>
+      <label class="toggle" id="p-preview-row"><input type="checkbox" id="p-preview"> 開發預覽：解鎖全部 Plus 內容（測試用，不收費）</label>
     </section>
     <section>
       <h3>聲音</h3>
@@ -677,7 +679,9 @@ const GAMES = [
   { id: 'scale', icon: '⚖️', name: '天平小島', place: '貝殼市集', skill: '數感', plan: 'plus', freeStages: 1, ready: true, at: [4.3, 2.7] },
 ];
 const game = (id) => GAMES.find((g) => g.id === id);
-const hasPlus = () => !!Save.root.plusPreview;   // 之後接上真的購買時，換成檢查購買紀錄
+// 試玩期間全部內容免費開放；正式上線、要開始收費時，把這行改成 false 就會鎖回 Plus
+const TRIAL_OPEN = true;
+const hasPlus = () => TRIAL_OPEN || !!Save.root.plusPreview;   // 之後接上真的購買時，換成檢查購買紀錄
 function stageOpen(g, stage) { return g.plan === 'free' || stage <= (g.freeStages || 0) || hasPlus(); }
 
 // ───────────── 新手示範：每個遊戲第一次玩之前，先看 2～3 步怎麼玩 ─────────────
@@ -2669,6 +2673,8 @@ const Parent = {
     $('p-skills').innerHTML = skills.map(([n, v, t]) => `<div class="bar"><span>${n}</span><span class="track"><span class="fill" style="width:${Math.round(v * 100)}%"></span></span><span class="v">${t}</span></div>`).join('');
     $('p-cards').innerHTML = cardsHtml();
     $('p-preview').checked = !!Save.root.plusPreview;
+    $('p-trial-note').hidden = !TRIAL_OPEN;
+    $('p-preview-row').hidden = TRIAL_OPEN;
     $('p-voice').checked = !!s.voice;
     $('p-motion').checked = !!s.reduceMotion;
     $('p-shadows').checked = s.shadows !== false;
@@ -2722,7 +2728,7 @@ const Setup = {
     if (p === 'plans') html = `<span class="for">給爸爸媽媽看</span><h2 id="setup-title">免費與 Plus</h2>
       <div class="plans"><div class="plan"><b>免費</b><ul><li>記憶小島、規律工廠、紅綠燈小貓、影子偵探：全部免費</li><li>每個 Plus 遊戲的第 1 階段都能免費試玩</li></ul></div>
       <div class="plan plus"><b>Plus（規劃中）</b><ul><li>程式船長第 2 階段之後</li><li>方塊建築師、天平小島的進階階段</li><li>每月新關卡、家長成長報告</li></ul></div></div>
-      <p>Plus 目前<b>還沒有開放購買</b>，這個版本不會收任何費用。之後開放時，購買只會出現在家長專區。</p>`;
+      <p>Plus 目前<b>還沒有開放購買</b>，這個版本不會收任何費用。之後開放時，購買只會出現在家長專區。</p>${TRIAL_OPEN ? '<p>🎁 試玩期間：Plus 的內容也全部免費開放。</p>' : ''}`;
     if (p === 'handoff') html = `<h2 id="setup-title">設定完成！</h2><p>請把裝置交給孩子 🙌</p><p class="hint">之後點右上角的 👪，輸入家長密碼就能回來調整。</p>`;
     $('setup-body').innerHTML = html;
     $('setup-back').hidden = this.step === 0;

@@ -14,6 +14,7 @@
 - 其他相關作品（不要改）：`bottle-isle/`（3D 瓶中小島）、`pixel-isle-2.html`（2D 像素小島 2）
 - 對象：5～10 歲兒童；使用者是台灣人，介面與說明一律台灣繁體中文
 - 收費：免費版 + Plus 訂閱（月／年）。目前**不接任何付款**，只有家長專區裡的「Plus（規劃中）」說明與開發預覽開關。
+  - **試玩期間全部開放（2026-10-18 使用者要求）**：`brain-isle.html` 裡的 `const TRIAL_OPEN = true;`（在 `hasPlus()` 上方）讓所有 Plus 階段對每個人都打開，不用到家長專區開「開發預覽」。**正式上線、要開始收費之前，記得把它改成 `false`**，Plus 鎖、🔒 圖示、家長專區的開發預覽開關就會全部恢復原狀。
   - 免費遊戲：記憶小島、規律工廠、紅綠燈小貓、影子偵探
   - Plus 遊戲（第 1 階段免費試玩）：程式船長、方塊建築師、天平小島
   - 收費設定集中在程式裡的 `GAMES` 表（`plan`、`freeStages`）
@@ -165,3 +166,4 @@
   重新執行 `python tools/build_app.py` 想確保部署的是今天改過（連點「完成」bug 修正）的最新版本時，踩到一個新 bug：Google Fonts 對 Noto Sans TC 這類 CJK 字型，有時用 `/l/font?kit=...` 這種動態網址回傳字型檔，不會以 `.woff2` 結尾，但實際內容真的是 woff2——原本腳本「網址必須以 .woff2 結尾」的檢查太嚴格，把這個合法字型檔案當成異常格式直接丟錯、整個建置中斷。改成看伺服器實際回傳的 `Content-Type`（`font/woff2`）來判斷，不再用網址字串猜；已修正、重新建置成功（111 個字型檔全部下載，`index.html` 正確產生）。
   本機先驗證過 `app/www/`：中文顯示正常（不是亂碼）、主控台無錯誤、`read_network_requests` 確認零外部請求。接著用 `vercel login`（裝置授權流程，使用者自己在瀏覽器點了確認）連結使用者的 Vercel 帳號，`vercel deploy app/www --prod` 部署成功，拿到固定網址 **https://brain-isle.vercel.app**（Vercel 專案 `a65041230s-projects/brain-isle`，免費方案）。部署後直接在這個真實公開網址上測試：畫面正常、主控台無錯誤、零外部請求；還額外驗證了一直以來只能用系統保證文字回答的「localStorage 會不會真的留住」——寫入測試資料、重新整理分頁，資料正確還在，確認存檔機制在這個新網址上跟在 Artifact 上行為一致。
   在 PROGRESS.md「專案基本資料」補上這個公開網址，並且特別寫明：**`brain-isle.html` 改了之後要手動重新建置＋重新部署，不會自動同步**，這兩邊（Claude Artifact 跟 Vercel）是各自獨立發布的，之後很容易忘記其中一邊沒更新到，要提醒自己養成「改完兩邊都發」的習慣。`app/www/` 本身因為已經被 `.gitignore` 排除、`.vercel/` 專案連結資訊也在裡面一起被排除，git 這邊沒有新增檔案要 commit，只有 `tools/build_app.py` 的 bug 修正和 PROGRESS.md 這次的紀錄要進版本控制。
+- 2026-10-18：使用者要求「現階段都開放給人試玩，Plus 等正式上線再鎖起來」。先確認 Plus 內容其實都已經做完（程式船長第 2 階段、方塊建築師與天平小島第 2／3 階段都實際玩過），只是被收費門檻鎖住。做法：新增一個總開關 `const TRIAL_OPEN = true;`，`hasPlus()` 改成 `TRIAL_OPEN || plusPreview`，所有走 `stageOpen()` 的地方（三個 Plus 遊戲的選階段畫面、程式船長關卡的 🔒）一次全開；家長專區把「開發預覽」開關藏起來，改顯示一行「試玩期間 Plus 內容全部免費開放」，家長導覽的方案頁也補同一句。沒有改舊的 `plusPreview` 預設值，因為那只會影響「第一次打開」的新玩家，已經開過的瀏覽器還是會被鎖——總開關才能讓所有人都打開。過程中又遇到同一類 CSS 陷阱：`.toggle` 有 `display:flex`，所以補了 `.toggle[hidden]{display:none}`，不然藏不起來。測試：node 語法檢查通過；瀏覽器內用全新孩子＋`plusPreview=false` 驗證三個遊戲所有階段 `stageOpen()` 都是 true、選階段畫面沒有任何 🔒、程式船長關卡沒有鎖、家長專區顯示試玩說明且開發預覽開關已隱藏；主控台無錯誤。已發布 Artifact 第 11 版；重新跑 `tools/build_app.py` 並 `vercel deploy app/www --prod`，用 curl 確認 https://brain-isle.vercel.app 已經是新版本。
