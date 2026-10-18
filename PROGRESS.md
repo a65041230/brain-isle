@@ -8,7 +8,7 @@
   - 新的工作階段要先用 Artifact 工具 `action: "read"` 讀這個網址，再用 `url` 參數發布更新（同一個網址）。
 - 家長試玩預約頁（私人，任務 18）：https://claude.ai/artifact/1b5bjfq9RcLR7EagmXoxPM （`landing/index.html`，表單純前端畫面不會送出資料；不對外發送、不公開分享）
 - **公開試玩網址（2026-10-18 使用者要求）：https://brain-isle.vercel.app** ——這個是**真的公開**，不用 Claude 帳號、沒有登入門檻，知道網址就能玩。部署來源是 `app/www/`（`tools/build_app.py` 從 `brain-isle.html` 產生的離線版，所有字型與 three.js 都下載到本機，不會對外連線），**不是**直接部署 `brain-isle.html`（那個檔案本身缺少 `<!DOCTYPE>`／`<meta charset>`，是設計給 Artifact 平台包裝用的「無頭片段」，直接部署會讓中文變亂碼）。
-  - 更新流程：改完 `brain-isle/brain-isle.html` 之後，要先 `python tools/build_app.py` 重新產生 `app/www/`，再 `vercel deploy app/www --prod` 才會更新這個公開網址；只改 `brain-isle.html`、發布 Artifact，**不會**自動同步到這個 Vercel 網址，兩邊是分開的部署，容易忘記，要養成習慣兩邊都發。
+  - 更新流程：（改了配音才需要）先 `python tools/sync_voice.py`；改完 `brain-isle/brain-isle.html` 之後，要先 `python tools/build_app.py`（會一起複製 `brain-isle/voice/`） 重新產生 `app/www/`，再 `vercel deploy app/www --prod` 才會更新這個公開網址；只改 `brain-isle.html`、發布 Artifact，**不會**自動同步到這個 Vercel 網址，兩邊是分開的部署，容易忘記，要養成習慣兩邊都發。
   - Vercel 專案：`a65041230s-projects/brain-isle`（已用 `vercel login` 連結使用者自己的帳號，免費方案，沒有自訂網域）。
   - 存檔行為已經在這個真實網址上驗證過：`localStorage` 正確存在瀏覽器裡、重新整理後資料還在（寫測試資料關閉分頁再打開，貝殼數字還是對的）。
 - 其他相關作品（不要改）：`bottle-isle/`（3D 瓶中小島）、`pixel-isle-2.html`（2D 像素小島 2）

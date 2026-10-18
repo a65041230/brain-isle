@@ -27,6 +27,7 @@
 - `pixel-isle-2.html`：2D 像素小島 2（早期作品，不再更動）
 - `docs/`：上架文件草稿（隱私政策、上架文案、訂閱條款、打包說明、家長試玩計畫）——都標著「草稿，正式使用前需人工確認」
 - `landing/index.html`：家長預約試玩頁（私人 Artifact，表單純前端畫面不會送出資料；不對外發送）
+- `brain-isle/voice/`：預錄配音（Liu Mei 台灣華語，103 句，每批一個 MP3）；台詞與時間對照表寫在 `brain-isle.html` 的 `VOICE_SPRITE`。來源與重錄方式見 `voice-samples/brain-isle-v1/README.md`，改完用 `python tools/sync_voice.py` 同步進遊戲
 - `tools/build_app.py`：把外部資源（字型、three.js）下載成本機檔案，供原生 App 打包使用
 - `app/`：`build_app.py` 產生的離線版網頁（`app/www/`，被 `.gitignore` 排除，不進版本控制，需要時自己重新產生）
 - `PROGRESS.md`：開發進度、任務清單、合規規則、工作紀錄

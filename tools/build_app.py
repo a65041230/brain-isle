@@ -14,12 +14,14 @@
 import hashlib
 import json
 import re
+import shutil
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_HTML = ROOT / "brain-isle" / "brain-isle.html"
 APP_WWW = ROOT / "app" / "www"
+VOICE_SRC = ROOT / "brain-isle" / "voice"     # 預錄配音（tools/sync_voice.py 產生）
 VENDOR = APP_WWW / "vendor"
 
 CHROME_UA = (
@@ -202,6 +204,10 @@ def main() -> None:
     build_three(manifest)
     build_fonts(manifest)
     build_html()
+    if VOICE_SRC.exists():
+        shutil.rmtree(APP_WWW / "voice", ignore_errors=True)
+        shutil.copytree(VOICE_SRC, APP_WWW / "voice")
+        print(f"已複製配音：{APP_WWW / 'voice'}")
 
     manifest_path = VENDOR / "LICENSES.json"
     manifest_path.write_text(

@@ -1,0 +1,620 @@
+{
+ "gonogo.intro": {
+  "file": "audio/b1_gonogo_shadow.mp3",
+  "start": 0.0,
+  "end": 4.9,
+  "text": "看到貓咪就按！看到狐狸，要忍住不要按喔！"
+ },
+ "gonogo.tut1": {
+  "file": "audio/b1_gonogo_shadow.mp3",
+  "start": 5.45,
+  "end": 8.24,
+  "text": "看到貓咪出現，快按一下！"
+ },
+ "gonogo.tut2": {
+  "file": "audio/b1_gonogo_shadow.mp3",
+  "start": 8.51,
+  "end": 10.98,
+  "text": "看到狐狸出現，不要按。"
+ },
+ "gonogo.tut3": {
+  "file": "audio/b1_gonogo_shadow.mp3",
+  "start": 11.36,
+  "end": 14.97,
+  "text": "看清楚再按，按錯會算錯喔。"
+ },
+ "shadow.intro": {
+  "file": "audio/b1_gonogo_shadow.mp3",
+  "start": 15.72,
+  "end": 19.73,
+  "text": "拖一拖畫面轉一轉，找出正確的影子！"
+ },
+ "shadow.tut1": {
+  "file": "audio/b1_gonogo_shadow.mp3",
+  "start": 20.42,
+  "end": 25.43,
+  "text": "拖曳畫面，轉一轉積木，從不同角度看看。"
+ },
+ "shadow.tut2": {
+  "file": "audio/b1_gonogo_shadow.mp3",
+  "start": 25.81,
+  "end": 29.77,
+  "text": "比一比，找出跟積木影子一樣的那一個。"
+ },
+ "code.intro": {
+  "file": "audio/b2_code.mp3",
+  "start": 0.0,
+  "end": 2.72,
+  "text": "程式船長！選一關開始吧。"
+ },
+ "code.tut1": {
+  "file": "audio/b2_code.mp3",
+  "start": 3.15,
+  "end": 8.85,
+  "text": "把「前進」「左轉」「右轉」的指令卡放進下面的格子裡。"
+ },
+ "code.tut2": {
+  "file": "audio/b2_code.mp3",
+  "start": 9.36,
+  "end": 14.1,
+  "text": "排好了按「出發」，看小船照著卡片走。"
+ },
+ "code.tut3": {
+  "file": "audio/b2_code.mp3",
+  "start": 14.15,
+  "end": 19.7,
+  "text": "撞到礁石或沒到燈塔？拿掉錯的卡片，再排一次。"
+ },
+ "code.hint01": {
+  "file": "audio/b2_code.mp3",
+  "start": 20.05,
+  "end": 23.25,
+  "text": "按「前進」三次，開到燈塔！"
+ },
+ "code.hint02": {
+  "file": "audio/b2_code.mp3",
+  "start": 23.84,
+  "end": 26.74,
+  "text": "先往前開，再轉個彎。"
+ },
+ "code.hint03": {
+  "file": "audio/b2_code.mp3",
+  "start": 26.76,
+  "end": 29.19,
+  "text": "小心礁石！繞過去。"
+ },
+ "code.hint04": {
+  "file": "audio/b2_code.mp3",
+  "start": 29.84,
+  "end": 34.33,
+  "text": "左轉、右轉是「小船自己」的左右喔。"
+ },
+ "code.hint05": {
+  "file": "audio/b2_code.mp3",
+  "start": 34.46,
+  "end": 36.52,
+  "text": "找一條最短的路。"
+ },
+ "code.hint06": {
+  "file": "audio/b2_code.mp3",
+  "start": 36.84,
+  "end": 38.97,
+  "text": "有一條秘密捷徑！"
+ },
+ "code.hint07": {
+  "file": "audio/b2_code.mp3",
+  "start": 39.19,
+  "end": 43.08,
+  "text": "用「重複」：一張卡可以做好幾次！"
+ },
+ "code.hint08": {
+  "file": "audio/b2_code.mp3",
+  "start": 43.83,
+  "end": 47.23,
+  "text": "兩段長長的路，都可以用重複。"
+ },
+ "code.hint09": {
+  "file": "audio/b2_code.mp3",
+  "start": 47.81,
+  "end": 50.0,
+  "text": "先數一數要走幾格。"
+ },
+ "code.hint10": {
+  "file": "audio/b2_code.mp3",
+  "start": 50.67,
+  "end": 52.7,
+  "text": "彎彎曲曲的水道。"
+ },
+ "code.hint11": {
+  "file": "audio/b2_code.mp3",
+  "start": 53.14,
+  "end": 56.49,
+  "text": "往下、往右、再往上。"
+ },
+ "code.hint12": {
+  "file": "audio/b2_code.mp3",
+  "start": 57.08,
+  "end": 59.53,
+  "text": "最後一關：大迷宮！"
+ },
+ "code.bump": {
+  "file": "audio/b2_code.mp3",
+  "start": 59.98,
+  "end": 63.1,
+  "text": "哎呀，撞到了！再試一次。"
+ },
+ "code.miss": {
+  "file": "audio/b2_code.mp3",
+  "start": 63.76,
+  "end": 67.18,
+  "text": "還沒到燈塔喔，再試一次。"
+ },
+ "code.win3": {
+  "file": "audio/b2_code.mp3",
+  "start": 67.22,
+  "end": 69.92,
+  "text": "太棒了！是最短的走法！"
+ },
+ "code.win": {
+  "file": "audio/b2_code.mp3",
+  "start": 70.47,
+  "end": 72.9,
+  "text": "到燈塔了！做得好！"
+ },
+ "memory.intro.seq": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 0.0,
+  "end": 4.3,
+  "text": "仔細看動物跳的順序，再照順序點一次！"
+ },
+ "memory.intro.rev": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 5.16,
+  "end": 10.36,
+  "text": "倒過來挑戰！看完之後，從最後一個點回去。"
+ },
+ "memory.intro.sound": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 10.79,
+  "end": 18.27,
+  "text": "這次只聽聲音！每隻動物有自己的音，聽完再照順序點出來。"
+ },
+ "memory.tut1": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 19.33,
+  "end": 22.44,
+  "text": "仔細看小動物亮起來的順序。"
+ },
+ "memory.tut2": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 23.08,
+  "end": 26.76,
+  "text": "輪到你了，照一樣的順序點一次。"
+ },
+ "memory.tut3": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 27.28,
+  "end": 30.26,
+  "text": "記得越多個，星星越多顆！"
+ },
+ "memory.close": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 30.85,
+  "end": 33.2,
+  "text": "差一點點，再看一次。"
+ },
+ "pattern.intro": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 33.94,
+  "end": 39.47,
+  "text": "輸送帶上的東西有規律！下一個應該是哪一個？"
+ },
+ "pattern.switch.intro": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 40.24,
+  "end": 46.32,
+  "text": "規則換了！先看顏色，把東西放進一樣顏色的箱子。"
+ },
+ "pattern.switch.color": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 47.17,
+  "end": 50.81,
+  "text": "規則換了！現在看顏色！"
+ },
+ "pattern.switch.shape": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 51.07,
+  "end": 54.31,
+  "text": "規則換了！現在看形狀！"
+ },
+ "pattern.tut1": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 55.17,
+  "end": 59.44,
+  "text": "看輸送帶上排好的箱子，找出規律。"
+ },
+ "pattern.tut2": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 59.96,
+  "end": 63.28,
+  "text": "選出接下來應該出現的那一個。"
+ },
+ "pattern.tut3": {
+  "file": "audio/b3_memory_pattern.mp3",
+  "start": 64.08,
+  "end": 70.46,
+  "text": "看到畫面閃一下，表示規則換了，要重新看規則喔。"
+ },
+ "build.intro": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 0.02,
+  "end": 3.55,
+  "text": "方塊建築師！選一個階段開始吧。"
+ },
+ "build.win": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 5.23,
+  "end": 7.61,
+  "text": "做得好！方塊都放對了！"
+ },
+ "build.tut2": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 9.82,
+  "end": 14.62,
+  "text": "點格子放方塊，再點一下會往上疊一層。"
+ },
+ "build.tut3": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 14.68,
+  "end": 18.57,
+  "text": "堆得跟樣子一樣了，按「完成」檢查。"
+ },
+ "scale.intro": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 20.0,
+  "end": 23.38,
+  "text": "天平小島！選一個階段開始吧。"
+ },
+ "scale.win": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 24.69,
+  "end": 28.11,
+  "text": "做得好！天平平平的，剛剛好！"
+ },
+ "scale.tut1": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 28.5,
+  "end": 30.71,
+  "text": "看天平兩邊放了什麼。"
+ },
+ "scale.tut2": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 31.16,
+  "end": 35.77,
+  "text": "用按鈕或點選回答問題，天平會跟著動。"
+ },
+ "scale.tut3": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 36.12,
+  "end": 40.81,
+  "text": "答對了、或配平了，按「完成」繼續下一題。"
+ },
+ "sys.bedtime": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 41.74,
+  "end": 47.4,
+  "text": "現在是睡覺時間，小島的動物都睡著了，明天見！"
+ },
+ "sys.break": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 48.07,
+  "end": 53.6,
+  "text": "已經玩十五分鐘囉，站起來伸伸懶腰，看看遠方。"
+ },
+ "sys.limit": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 54.69,
+  "end": 59.48,
+  "text": "今天玩夠囉，讓眼睛休息一下，明天見！"
+ },
+ "sys.build": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 60.35,
+  "end": 63.19,
+  "text": "用貝殼把小島變漂亮吧！"
+ },
+ "sys.who": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 63.61,
+  "end": 66.62,
+  "text": "誰要玩呢？點自己的名字。"
+ },
+ "sys.pickBuddy": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 67.52,
+  "end": 69.48,
+  "text": "選一個好朋友吧！"
+ },
+ "buddy.cat": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 70.14,
+  "end": 73.91,
+  "text": "嗨！我是貓咪，一起去小島玩吧！"
+ },
+ "buddy.fox": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 74.53,
+  "end": 78.29,
+  "text": "嗨！我是狐狸，一起去小島玩吧！"
+ },
+ "buddy.sam": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 79.04,
+  "end": 83.13,
+  "text": "嗨！我是薩摩耶，一起去小島玩吧！"
+ },
+ "buddy.turtle": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 83.86,
+  "end": 87.77,
+  "text": "嗨！我是海龜，一起去小島玩吧！"
+ },
+ "shadow.tut3": {
+  "file": "audio/b4_build_scale_system.mp3",
+  "start": 88.54,
+  "end": 93.81,
+  "text": "選對了會有提示，答錯也會告訴你正確答案。"
+ },
+ "score.0": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 0.0,
+  "end": 1.59,
+  "text": "答對了零題！"
+ },
+ "score.1": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 1.69,
+  "end": 3.34,
+  "text": "答對了一題！"
+ },
+ "score.2": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 3.57,
+  "end": 5.21,
+  "text": "答對了兩題！"
+ },
+ "score.3": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 5.43,
+  "end": 7.06,
+  "text": "答對了三題！"
+ },
+ "score.4": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 7.32,
+  "end": 8.98,
+  "text": "答對了四題！"
+ },
+ "score.5": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 9.14,
+  "end": 10.74,
+  "text": "答對了五題！"
+ },
+ "score.6": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 11.0,
+  "end": 12.62,
+  "text": "答對了六題！"
+ },
+ "score.7": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 13.0,
+  "end": 14.64,
+  "text": "答對了七題！"
+ },
+ "score.8": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 14.85,
+  "end": 16.53,
+  "text": "答對了八題！"
+ },
+ "score.9": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 16.82,
+  "end": 18.54,
+  "text": "答對了九題！"
+ },
+ "score.10": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 18.82,
+  "end": 20.41,
+  "text": "答對了十題！"
+ },
+ "memory.best.0": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 20.99,
+  "end": 22.66,
+  "text": "你記住了零個！"
+ },
+ "memory.best.1": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 23.07,
+  "end": 24.6,
+  "text": "你記住了一個！"
+ },
+ "memory.best.2": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 24.99,
+  "end": 26.71,
+  "text": "你記住了兩個！"
+ },
+ "memory.best.3": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 27.07,
+  "end": 28.77,
+  "text": "你記住了三個！"
+ },
+ "memory.best.4": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 29.23,
+  "end": 30.9,
+  "text": "你記住了四個！"
+ },
+ "memory.best.5": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 31.4,
+  "end": 33.13,
+  "text": "你記住了五個！"
+ },
+ "memory.best.6": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 33.55,
+  "end": 35.19,
+  "text": "你記住了六個！"
+ },
+ "memory.best.7": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 35.73,
+  "end": 37.48,
+  "text": "你記住了七個！"
+ },
+ "memory.best.8": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 37.95,
+  "end": 39.74,
+  "text": "你記住了八個！"
+ },
+ "memory.best.9": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 40.19,
+  "end": 42.04,
+  "text": "你記住了九個！"
+ },
+ "acc.0": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 42.74,
+  "end": 44.72,
+  "text": "答對了百分之零！"
+ },
+ "acc.10": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 45.0,
+  "end": 46.99,
+  "text": "答對了百分之十！"
+ },
+ "acc.20": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 47.44,
+  "end": 49.62,
+  "text": "答對了百分之二十！"
+ },
+ "acc.30": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 50.06,
+  "end": 52.4,
+  "text": "答對了百分之三十！"
+ },
+ "acc.40": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 52.76,
+  "end": 55.16,
+  "text": "答對了百分之四十！"
+ },
+ "acc.50": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 55.5,
+  "end": 57.83,
+  "text": "答對了百分之五十！"
+ },
+ "acc.60": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 58.33,
+  "end": 60.63,
+  "text": "答對了百分之六十！"
+ },
+ "acc.70": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 61.1,
+  "end": 63.48,
+  "text": "答對了百分之七十！"
+ },
+ "acc.80": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 63.87,
+  "end": 66.17,
+  "text": "答對了百分之八十！"
+ },
+ "acc.90": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 66.65,
+  "end": 69.01,
+  "text": "答對了百分之九十！"
+ },
+ "acc.100": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 69.36,
+  "end": 71.52,
+  "text": "答對了百分之百！"
+ },
+ "decor.flowers": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 72.56,
+  "end": 74.02,
+  "text": "花圃蓋好了！"
+ },
+ "decor.bench": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 74.25,
+  "end": 76.0,
+  "text": "長椅蓋好了！"
+ },
+ "decor.lantern": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 76.02,
+  "end": 77.64,
+  "text": "燈籠蓋好了！"
+ },
+ "decor.swing": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 77.82,
+  "end": 79.55,
+  "text": "鞦韆蓋好了！"
+ },
+ "decor.hat": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 79.92,
+  "end": 82.22,
+  "text": "夥伴的帽子蓋好了！"
+ },
+ "decor.windmill": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 82.3,
+  "end": 84.03,
+  "text": "風車蓋好了！"
+ },
+ "decor.fountain": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 84.36,
+  "end": 86.45,
+  "text": "噴水池蓋好了！"
+ },
+ "decor.treehouse": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 86.67,
+  "end": 88.51,
+  "text": "樹屋蓋好了！"
+ },
+ "decor.arch": {
+  "file": "audio/b5_numbers_decor.mp3",
+  "start": 88.83,
+  "end": 91.0,
+  "text": "彩虹拱門蓋好了！"
+ },
+ "build.tut1": {
+  "file": "audio/r1_fixes.mp3",
+  "start": 0.0,
+  "end": 3.94,
+  "text": "看旁邊的樣子：模型或圖片。"
+ }
+}
