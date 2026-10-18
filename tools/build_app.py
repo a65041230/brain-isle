@@ -42,6 +42,18 @@ def fetch(url: str, user_agent: str = CHROME_UA) -> bytes:
         return resp.read()
 
 
+def fetch_font(url: str, user_agent: str = CHROME_UA) -> bytes:
+    # Google Fonts 對 CJK 字型（例如 Noto Sans TC）有時會用 /l/font?kit=... 這種
+    # 動態服務網址，URL 路徑不會以 .woff2 結尾，但實際回傳的還是 woff2 字型資料。
+    # 不能只看 URL 字串切副檔名，改成看伺服器真的回傳的 Content-Type 比較準。
+    req = urllib.request.Request(url, headers={"User-Agent": user_agent})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        content_type = resp.headers.get("Content-Type", "")
+        if "font/woff2" not in content_type and "font-woff2" not in content_type:
+            raise RuntimeError(f"預期是 woff2 字型，但伺服器回傳 Content-Type「{content_type}」：{url}")
+        return resp.read()
+
+
 def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -85,11 +97,7 @@ def build_fonts(manifest: list) -> None:
 
     url_to_local = {}
     for i, font_url in enumerate(font_urls, 1):
-        data = fetch(font_url)
-        # 用 Chrome UA 向這支 Google Fonts CSS2 API 要字型，一律回傳 .woff2；
-        # 不要用 URL 字串自己切副檔名（遇過一次性的格式異常回應會切出含 "/" 的壞檔名）。
-        if not font_url.endswith(".woff2"):
-            raise RuntimeError(f"預期是 .woff2 字型網址，但收到非預期格式：{font_url}")
+        data = fetch_font(font_url)
         local_name = f"{sha256_hex(font_url.encode())[:16]}.woff2"
         (files_dir / local_name).write_bytes(data)
         url_to_local[font_url] = f"files/{local_name}"
