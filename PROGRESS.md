@@ -7,6 +7,10 @@
 - 已發布的 Artifact（私人）：https://claude.ai/artifact/WLmAwNERfd4kAfPC23EDyB
   - 新的工作階段要先用 Artifact 工具 `action: "read"` 讀這個網址，再用 `url` 參數發布更新（同一個網址）。
 - 家長試玩預約頁（私人，任務 18）：https://claude.ai/artifact/1b5bjfq9RcLR7EagmXoxPM （`landing/index.html`，表單純前端畫面不會送出資料；不對外發送、不公開分享）
+- **公開試玩網址（2026-10-18 使用者要求）：https://brain-isle.vercel.app** ——這個是**真的公開**，不用 Claude 帳號、沒有登入門檻，知道網址就能玩。部署來源是 `app/www/`（`tools/build_app.py` 從 `brain-isle.html` 產生的離線版，所有字型與 three.js 都下載到本機，不會對外連線），**不是**直接部署 `brain-isle.html`（那個檔案本身缺少 `<!DOCTYPE>`／`<meta charset>`，是設計給 Artifact 平台包裝用的「無頭片段」，直接部署會讓中文變亂碼）。
+  - 更新流程：改完 `brain-isle/brain-isle.html` 之後，要先 `python tools/build_app.py` 重新產生 `app/www/`，再 `vercel deploy app/www --prod` 才會更新這個公開網址；只改 `brain-isle.html`、發布 Artifact，**不會**自動同步到這個 Vercel 網址，兩邊是分開的部署，容易忘記，要養成習慣兩邊都發。
+  - Vercel 專案：`a65041230s-projects/brain-isle`（已用 `vercel login` 連結使用者自己的帳號，免費方案，沒有自訂網域）。
+  - 存檔行為已經在這個真實網址上驗證過：`localStorage` 正確存在瀏覽器裡、重新整理後資料還在（寫測試資料關閉分頁再打開，貝殼數字還是對的）。
 - 其他相關作品（不要改）：`bottle-isle/`（3D 瓶中小島）、`pixel-isle-2.html`（2D 像素小島 2）
 - 對象：5～10 歲兒童；使用者是台灣人，介面與說明一律台灣繁體中文
 - 收費：免費版 + Plus 訂閱（月／年）。目前**不接任何付款**，只有家長專區裡的「Plus（規劃中）」說明與開發預覽開關。
@@ -156,3 +160,8 @@
   2. `ScaleGame.checkAdjust()`（天平小島階段 2／3）：一模一樣的問題。而且發現如果只是單純照搬同一招，會有另一個陷阱：階段 1 的 `pick1()` 本來就有在用 `busy`（`ask1()` 每題會重設），但階段 2／3 的 `askAdjust()` 從來沒有重設過 `busy`——如果先玩階段 1 再切階段 2／3，`busy` 會帶著階段 1 最後一次答題留下的 `true` 過去，若只加guard不補重設，會變成階段 2／3 永遠點不了「完成」。修法：`askAdjust()` 也比照 `ask1()` 補上 `this.busy = false`，再加guard，兩階段都測過沒有互相影響。
   其餘審查範圍（運算思維關卡的重複卡展開、規律工廠選項產生邏輯、紅綠燈小貓的按鈕時序、記憶小島的作答鎖定、存檔與家長 PIN 雜湊、各年齡層數值表）讀過沒有發現可確認的問題。
   測試：node 語法檢查通過；瀏覽器內實際連點 3 次「完成」按鈕驗證兩處修法——`tries`／`totalTries` 都正確只算一次、按鈕在等待期間正確被鎖住、等待結束後正常進下一題、`busy` 正確重設，兩個遊戲都測過；主控台全程無錯誤。已發布 Artifact 第 10 版、commit。
+- 2026-10-18：使用者要求「部署到 Vercel，讓沒有 Claude 的人也能玩」。這跨過 PROGRESS.md 自己訂的「公開分享、正式對外發送」門檻（本來列在「需要使用者決定，排程不做」），先跟使用者確認過才動手；使用者回「已授權」（Vercel 帳號授權，見下）同意繼續。
+  動手前發現 `brain-isle.html` 直接部署會壞掉：那個檔案是設計給 Artifact 平台包裝用的「無頭片段」，沒有 `<!DOCTYPE>`／`<meta charset>`，直接丟給 Vercel 當靜態網頁會讓瀏覽器猜編碼猜錯、中文變亂碼——這正是任務 17 當初為了原生 App 打包已經解決過的同一個問題，所以改用 `tools/build_app.py` 產生的 `app/www/`（離線、自帶完整 `<!DOCTYPE>`／字型／three.js）來部署，不是直接丟 `brain-isle.html`。
+  重新執行 `python tools/build_app.py` 想確保部署的是今天改過（連點「完成」bug 修正）的最新版本時，踩到一個新 bug：Google Fonts 對 Noto Sans TC 這類 CJK 字型，有時用 `/l/font?kit=...` 這種動態網址回傳字型檔，不會以 `.woff2` 結尾，但實際內容真的是 woff2——原本腳本「網址必須以 .woff2 結尾」的檢查太嚴格，把這個合法字型檔案當成異常格式直接丟錯、整個建置中斷。改成看伺服器實際回傳的 `Content-Type`（`font/woff2`）來判斷，不再用網址字串猜；已修正、重新建置成功（111 個字型檔全部下載，`index.html` 正確產生）。
+  本機先驗證過 `app/www/`：中文顯示正常（不是亂碼）、主控台無錯誤、`read_network_requests` 確認零外部請求。接著用 `vercel login`（裝置授權流程，使用者自己在瀏覽器點了確認）連結使用者的 Vercel 帳號，`vercel deploy app/www --prod` 部署成功，拿到固定網址 **https://brain-isle.vercel.app**（Vercel 專案 `a65041230s-projects/brain-isle`，免費方案）。部署後直接在這個真實公開網址上測試：畫面正常、主控台無錯誤、零外部請求；還額外驗證了一直以來只能用系統保證文字回答的「localStorage 會不會真的留住」——寫入測試資料、重新整理分頁，資料正確還在，確認存檔機制在這個新網址上跟在 Artifact 上行為一致。
+  在 PROGRESS.md「專案基本資料」補上這個公開網址，並且特別寫明：**`brain-isle.html` 改了之後要手動重新建置＋重新部署，不會自動同步**，這兩邊（Claude Artifact 跟 Vercel）是各自獨立發布的，之後很容易忘記其中一邊沒更新到，要提醒自己養成「改完兩邊都發」的習慣。`app/www/` 本身因為已經被 `.gitignore` 排除、`.vercel/` 專案連結資訊也在裡面一起被排除，git 這邊沒有新增檔案要 commit，只有 `tools/build_app.py` 的 bug 修正和 PROGRESS.md 這次的紀錄要進版本控制。
