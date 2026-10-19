@@ -126,7 +126,7 @@
 
 | # | 任務 | 狀態 | 完成標準 |
 |---|---|---|---|
-| 21 | 三邊同步 | 🟨 GitHub、Artifact 完成；Vercel 等使用者同意部署 | 本機領先 GitHub 的 commit 都 push；`b63eff0`（紅綠燈趨勢）還沒上 Vercel → 重建＋部署；Artifact 更新成同一份；用 curl 比對 Vercel 內容 |
+| 21 | 三邊同步 | ✅ 2026-10-19 使用者同意後用 `tools/release.py` 部署，curl 比對線上＝本機建置 | 本機領先 GitHub 的 commit 都 push；`b63eff0`（紅綠燈趨勢）還沒上 Vercel → 重建＋部署；Artifact 更新成同一份；用 curl 比對 Vercel 內容 |
 | 22 | 一鍵檢查＋發布腳本 | ✅ | `tools/check.py`：語法檢查、紅線字詞、第三方 SDK、外部網址白名單、`[hidden]` CSS 漏洞掃描（每個有 `display` 的 class 被切 hidden 時要有對應規則）；`tools/release.py`：先跑 check → build → `vercel deploy --prod` → curl 驗證，最後提醒 Artifact 也要發。失敗就停 |
 | 23 | 載入速度：字型子集化 | ✅ | 量測目前 Vercel 首次載入的傳輸量；Noto Sans TC 只保留程式與配音字幕實際用到的字（含常用標點與數字），用 fonttools 產生 woff2；量測前後差異並寫入紀錄；畫面中文不缺字 |
 | 24 | 效能：不需要時停畫 | ✅ | 分頁切到背景、或全螢幕彈窗／家長專區蓋住 3D 場景時，暫停或降低 three.js 繪製；回來時恢復；低階裝置（CPU 4× 降速模擬）量 FPS 前後差異 |
