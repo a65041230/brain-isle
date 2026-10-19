@@ -20,10 +20,12 @@ Plus 訂閱解鎖：
 
 免費內容（記憶小島、規律工廠、紅綠燈小貓、影子偵探，以及每個 Plus 遊戲的第 1 階段）永遠不需要訂閱。
 
-### 2. 價格與週期（占位，待使用者決定）
-- 月付：`[待填：價格]` / 月
-- 年付：`[待填：價格]` / 年
-- 幣別：`[待填：TWD／USD 等]`
+### 2. 價格與週期（2026-10-19 暫定，家庭試玩的價格訪談後再確認）
+- 月付：NT$120 / 月
+- 年付：NT$899 / 年（約 NT$75 / 月，比月付省約 38%）
+- 幣別：新台幣（TWD），含稅
+- 一個訂閱可以給同一台裝置上的所有孩子使用（家長專區最多可建多位孩子）
+- Apple 的新台幣價格只能選它提供的價位；若沒有 NT$899，改用最接近的價位（例如 NT$890 或 NT$900），送審前在 App Store Connect 確認
 - 實際價格以 App Store／Google Play 當時顯示的金額為準（可能因地區、匯率、平台手續費而不同）。
 
 ### 3. 自動續訂說明
@@ -62,10 +64,10 @@ Brain Isle Plus unlocks:
 
 Free content (Memory Isle, Pattern Factory, Traffic-Light Kitten, Shadow Detective, and Stage 1 of every Plus game) never requires a subscription.
 
-### 2. Price and billing period (placeholder — to be decided)
-- Monthly: `[TBD: price]` / month
-- Yearly: `[TBD: price]` / year
-- Currency: `[TBD]`
+### 2. Price and billing period (provisional — to be confirmed after family testing)
+- Monthly: NT$120 / month (provisional, 2026-10-19)
+- Yearly: NT$899 / year (provisional; about NT$75 / month, ~38% less than monthly)
+- Currency: New Taiwan Dollar (TWD), tax included
 - The price actually shown on the App Store / Google Play at time of purchase governs, and may vary by region, currency conversion, and platform fees.
 
 ### 3. Auto-renewal disclosure
