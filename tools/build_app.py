@@ -15,6 +15,7 @@ import hashlib
 import json
 import re
 import shutil
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -34,8 +35,14 @@ THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
 ORBIT_URL = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
 FONTS_CSS_URL = (
     "https://fonts.googleapis.com/css2?"
-    "family=Fredoka:wght@500;700&family=Noto+Sans+TC:wght@500;700&display=swap"
+    "family=Fredoka:wght@500;700&display=swap"
 )
+# Noto Sans TC 整套切成 100 多塊、總共約 8MB；遊戲實際只用到不到 900 個字。
+# 改用 Google Fonts 的 text= 參數，只下載程式裡出現過的字（每批 400 字，網址太長 Google 會忽略 text=）。
+# 家長輸入的暱稱如果用到沒收錄的字，瀏覽器會自動改用系統字型顯示那個字。
+NOTO_CSS_URL = "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@{w}&display=swap&text={text}"
+NOTO_WEIGHTS = (500, 700)
+NOTO_CHUNK = 400
 
 
 def fetch(url: str, user_agent: str = CHROME_UA) -> bytes:
@@ -89,6 +96,7 @@ def build_three(manifest: list) -> None:
 def build_fonts(manifest: list) -> None:
     fonts_dir = VENDOR / "fonts"
     files_dir = fonts_dir / "files"
+    shutil.rmtree(fonts_dir, ignore_errors=True)   # 清掉上一次建置留下、這次用不到的字型檔
     files_dir.mkdir(parents=True, exist_ok=True)
 
     css_text = fetch(FONTS_CSS_URL).decode("utf-8")
@@ -116,7 +124,7 @@ def build_fonts(manifest: list) -> None:
     def replace_url(m: re.Match) -> str:
         return f"url({url_to_local[m.group(1)]})"
 
-    local_css = url_pattern.sub(replace_url, css_text)
+    local_css = url_pattern.sub(replace_url, css_text) + build_noto_subset(files_dir, manifest)
     (fonts_dir / "fonts.css").write_text(local_css, encoding="utf-8")
     manifest.append({
         "file": "vendor/fonts/fonts.css",
@@ -126,6 +134,47 @@ def build_fonts(manifest: list) -> None:
         "sha256": sha256_hex(local_css.encode("utf-8")),
     })
     print(f"字型 CSS 已改寫成本機路徑：{fonts_dir / 'fonts.css'}")
+
+
+def used_chars() -> str:
+    """brain-isle.html 裡出現過、Noto Sans TC 有收錄的字（ASCII、標點、全形符號、中文）。"""
+    html = SRC_HTML.read_text(encoding="utf-8")
+
+    def keep(c: str) -> bool:
+        o = ord(c)
+        return (0x20 <= o <= 0x7E or 0xA0 <= o <= 0xFF or 0x2000 <= o <= 0x206F
+                or 0x2E80 <= o <= 0x303F or 0x4E00 <= o <= 0x9FFF or 0xFF00 <= o <= 0xFFEF)
+
+    return "".join(sorted({c for c in html if keep(c)}))
+
+
+def build_noto_subset(files_dir: Path, manifest: list) -> str:
+    text = used_chars()
+    chunks = [text[i:i + NOTO_CHUNK] for i in range(0, len(text), NOTO_CHUNK)]
+    css, total = [], 0
+    for w in NOTO_WEIGHTS:
+        for chunk in chunks:
+            url = NOTO_CSS_URL.format(w=w, text=urllib.parse.quote(chunk))
+            font_urls = re.findall(r"url\((https://fonts\.gstatic\.com/[^)]+)\)", fetch(url).decode("utf-8"))
+            if len(font_urls) != 1:
+                raise RuntimeError(f"Noto Sans TC 子集應該只回 1 個字型檔，實際 {len(font_urls)} 個（text= 可能被忽略）")
+            data = fetch_font(font_urls[0])
+            name = f"noto-{w}-{sha256_hex(chunk.encode())[:12]}.woff2"
+            (files_dir / name).write_bytes(data)
+            total += len(data)
+            # 同一個字型名稱有好幾個檔案，要用 unicode-range 告訴瀏覽器每個檔案負責哪些字
+            ranges = ",".join(f"U+{ord(c):04X}" for c in chunk)
+            css.append(f"@font-face {{\n  font-family: 'Noto Sans TC';\n  font-style: normal;\n  font-weight: {w};\n"
+                       f"  font-display: swap;\n  src: url(files/{name}) format('woff2');\n  unicode-range: {ranges};\n}}\n")
+            manifest.append({
+                "file": f"vendor/fonts/files/{name}",
+                "source": font_urls[0],
+                "version": f"Google Fonts 子集（text= 參數，{len(chunk)} 字）",
+                "license": "SIL Open Font License 1.1（Noto Sans TC）",
+                "sha256": sha256_hex(data),
+            })
+    print(f"Noto Sans TC 子集：{len(text)} 字 × {len(NOTO_WEIGHTS)} 種字重，{len(css)} 個檔案共 {total // 1024} KB")
+    return "\n" + "".join(css)
 
 
 def wrap_as_standalone_document(html: str) -> str:

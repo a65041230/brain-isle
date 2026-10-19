@@ -3119,21 +3119,27 @@ function resize() {
   renderer.setSize(w, h);
   camera.aspect = w / h; camera.fov = w / h < 0.8 ? 55 : 40; camera.updateProjectionMatrix();
 }
-addEventListener('resize', () => { resize(); const S = SCENES[App.mode]; if (S.frame && App.mode !== 'hub') S.frame(); });
+addEventListener('resize', () => {
+  resize(); const S = SCENES[App.mode]; if (S.frame && App.mode !== 'hub') S.frame();
+  renderer.render(S.scene, camera);   // 改大小會清空畫布；面板開著、主迴圈暫停繪製時也要補畫一格
+});
 let last = performance.now(), saveT = 0;
+// 家長專區、導覽、密碼、選人這些大面板打開時，背後的小島不用動：停在最後一格，省電、手機不發燙
+const STILL_PANELS = ['parent', 'setup', 'gate', 'who'].map($);
+const sceneStill = () => STILL_PANELS.some((el) => !el.hidden);
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016), t = now / 1000;
   last = now;
-  const S = SCENES[App.mode];
-  S.update(dt, t);
-  if (controls.enabled) controls.update();
+  const S = SCENES[App.mode], still = sceneStill();
+  if (!still) S.update(dt, t);
+  if (controls.enabled && !still) controls.update();
   // 只計算真的在玩遊戲的時間
   if (App.started && App.mode !== 'hub' && !document.hidden) {
     Save.d.daily.seconds += dt; saveT += dt; App.streak += dt; App.idle = 0;
     if (saveT > 5) { saveT = 0; Save.checkDay(); Save.put(); }
     if (Save.s.breakRemind && App.streak >= 15 * 60 && $('modal').hidden) App.breakTime();
   } else if (App.started && (App.idle += dt) > 120) App.streak = 0;   // 離開遊戲超過 2 分鐘，就算休息過了
-  renderer.render(S.scene, camera);
+  if (!still) renderer.render(S.scene, camera);
   requestAnimationFrame(frame);
 }
 $('b-home').onclick = () => { Sound.play('back'); App.go('hub'); };
