@@ -644,7 +644,7 @@ const KID_PROG = (age = '7-8') => ({
   scale: { best: 0, rounds: 0 },                            // 最好的星星、玩了幾局
   island: { owned: [] },                                    // 用貝殼買的裝飾
   tutorials: {},                                            // 哪些遊戲已經看過新手示範
-  story: { intro: false, lit: [], shown: 0, ended: false },  // 燈塔故事線：聽過洛洛開場、哪些遊戲拿過 3 星（點亮）、已經播過幾格、結尾播過沒
+  story: { played: false, intro: false, lit: [], shown: 0, ended: false },  // 燈塔故事線：玩過第一局沒、聽過洛洛開場、哪些遊戲點亮了、已經演過幾格、結尾播過沒
   daily: { date: '', done: [], seconds: 0, bonus: false },
 });
 const ROOT_DEFAULTS = () => ({
@@ -1387,16 +1387,17 @@ const Hub = {
     }
   },
   refreshBubbles() {
+    const mission = dailyMission();
     for (const g of GAMES) {
-      const b = g.bubble, done = Save.d.daily.done.includes(g.id);
+      const b = g.bubble, done = Save.d.daily.done.includes(g.id), todo = mission.includes(g.id);
       const badge = !g.ready ? '<span class="badge soon">即將推出</span>' : g.plan === 'free' ? '<span class="badge">免費</span>' : '<span class="badge plus">Plus</span>';
       let sub = badge;
       if (g.id === 'code') sub += `<span class="num">⭐ ${Object.values(Save.d.code.stars).reduce((a, b2) => a + b2, 0)}</span>`;
       if (done) sub += '<span>✅</span>';
       b.innerHTML = `<span class="b-ic">${g.icon}</span><span class="b-name">${g.name}</span><span class="b-sub">${sub}</span>`;
       b.classList.toggle('soon', !g.ready);
-      b.classList.toggle('today', g.ready && !done);
-      b.setAttribute('aria-label', `${g.name}，${g.place}，練${g.skill}`);
+      b.classList.toggle('today', g.ready && todo && !done);   // 只有今日任務的遊戲會有黃色外框
+      b.setAttribute('aria-label', `${g.name}，${g.place}，練${g.skill}${todo ? '，今日任務' : ''}`);
     }
   },
   enter() {
@@ -2747,17 +2748,36 @@ const ScaleGame = {
 // ───────────── App：切換場景、獎勵、每日任務、家長專區 ─────────────
 const SCENES = { hub: Hub, code: Code, memory: Memory, pattern: Pattern, gonogo: GoNoGo, shadow: Shadow, build: BlockGame, scale: ScaleGame };
 const READY = GAMES.filter((g) => g.ready).map((g) => g.id);
+// 今日任務：每天從可以玩的遊戲裡挑 3 個（每局 2～4 分鐘，預設每天 20 分鐘玩得完）。
+// 依日期＋孩子固定，同一天重新整理不會變；第一次用到才挑（讀存檔時 READY 還沒建好）
+const DAILY_N = 3;
+function dailyMission() {
+  const d = Save.d.daily;
+  if (!d.picks || !d.picks.length) {
+    let h = 2166136261;
+    for (const c of d.date + (Save.root.current || '')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+    const r = mulberry32(h >>> 0), ids = READY.slice();
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    d.picks = ids.slice(0, DAILY_N);
+  }
+  return d.picks;
+}
 // ───────────── 洛洛與燈塔故事線 ─────────────
-// 小島的燈塔不亮了：每個遊戲第一次拿到 3 顆星就點亮一格（story.lit），7 格全亮播放結尾、預告出海。
+// 小島的燈塔不亮了：每個遊戲第一次拿到足夠的星星就點亮一格（story.lit），7 格全亮播放結尾、預告出海。
+// 要幾顆星依年齡：5～8 歲 2 顆（例如記憶小島 3 星要記住 6 個，對這個年紀太難，燈塔會卡住）、9～10 歲 3 顆。
 // 點亮當下孩子還在結算畫面，所以回到小島時才演出（story.shown 記到已經演過幾格）。
+// 洛洛的自我介紹等孩子玩完第一局才出現（story.played），不要擋在開始玩之前。
+const LIGHT_STARS = { '5-6': 2, '7-8': 2, '9-10': 3 };
 const Story = {
+  need() { return LIGHT_STARS[(Save.kid() || {}).age] || 3; },
+  needText() { const n = this.need(); return n < 3 ? `${n} 顆星以上` : '3 顆星'; },
   lit() { return Save.d.story.lit.filter((id) => READY.includes(id)); },
   light(id) { const s = Save.d.story; if (!s.lit.includes(id)) { s.lit.push(id); Save.put(); } },
-  // 第一次見面（每位孩子一次）：自我介紹＋說明燈塔
+  // 第一次見面（每位孩子一次，玩完第一局回到小島時）：自我介紹＋說明燈塔
   intro(after) {
     const pages = [
-      ['我是洛洛！', '<p>我是住在這座島上很久很久的老海龜。</p><p>傳說大禹治水的時候，有一隻烏龜背上帶著九宮格的圖案，那是我的老祖先，所以我的殼上也有九個點點！</p><p><small>島上的小海龜是我的孫子喔。</small></p>'],
-      ['燈塔不亮了……', `<p>小島的燈塔需要大家的腦力才會亮。</p><p>每個遊戲<b>第一次拿到 3 顆星</b>，燈塔就會亮一格。</p><p>${READY.length} 格全亮，就能照亮整片大海！</p>`],
+      ['我是洛洛！', '<p>你玩得真好！我是住在這座島上很久很久的老海龜。</p><p>傳說大禹治水的時候，有一隻烏龜背上帶著九宮格的圖案，那是我的老祖先，所以我的殼上也有九個點點！</p><p><small>島上的小海龜是我的孫子喔。</small></p>'],
+      ['燈塔不亮了……', `<p>小島的燈塔需要大家的腦力才會亮。</p><p>每個遊戲<b>第一次拿到 ${this.needText()}</b>，燈塔就會亮一格。</p><p>${READY.length} 格全亮，就能照亮整片大海！</p>`],
     ];
     let i = 0;
     const show = () => {
@@ -2767,24 +2787,31 @@ const Story = {
     };
     show();
   },
-  // 回到小島時：有新點亮的格子就演出，全亮再接結尾
+  // 回到小島時：玩過第一局還沒見過洛洛就先自我介紹；有新點亮的格子就演出，全亮再接結尾
   check() {
     if (!Save.kid()) { Hub.refreshLighthouse(0); return; }
     const s = Save.d.story, n = this.lit().length;
-    Hub.refreshLighthouse(Math.min(s.shown, n));
-    if (!s.intro || n <= s.shown) return;
+    if (!s.played && Save.d.shells > 0) s.played = true;   // 這個功能上線前就玩過的孩子
+    Hub.refreshLighthouse(s.intro ? Math.min(s.shown, n) : 0);
+    const needIntro = !s.intro && s.played;
+    if (!needIntro && (!s.intro || n <= s.shown)) return;
     setTimeout(() => {
       if (!App.started || App.mode !== 'hub' || !$('modal').hidden || sceneStill()) return;   // 孩子已經去玩別的、或有其他畫面開著，下次回小島再演
-      const fresh = this.lit().slice(s.shown);
-      s.shown = n; Save.put();
-      Hub.refreshLighthouse(n);
-      Sound.play('sparkle');
-      const done = n >= READY.length && !s.ended;
-      App.modal(LOLO_ICON, '燈塔亮了！', `<p>你在${fresh.map((id) => `「${game(id).name}」`).join('、')}拿到 3 顆星，燈塔又亮了！</p><p class="num" style="font-size:26px">🗼 ${n} / ${READY.length}</p>`, [
-        { label: done ? '下一步 ▶' : '太棒了！', cls: 'primary', fn: done ? () => this.ending() : null },
-      ]);
-      Voice.say(`燈塔又亮了！現在亮了${n}格。`);
+      if (!s.intro) this.intro(() => this.celebrate()); else this.celebrate();
     }, 700);
+  },
+  celebrate() {
+    const s = Save.d.story, n = this.lit().length;
+    if (n <= s.shown) { Hub.refreshLighthouse(n); return; }
+    const fresh = this.lit().slice(s.shown);
+    s.shown = n; Save.put();
+    Hub.refreshLighthouse(n);
+    Sound.play('sparkle');
+    const done = n >= READY.length && !s.ended;
+    App.modal(LOLO_ICON, '燈塔亮了！', `<p>你在${fresh.map((id) => `「${game(id).name}」`).join('、')}拿到 ${this.needText()}，燈塔又亮了！</p><p class="num" style="font-size:26px">🗼 ${n} / ${READY.length}</p>`, [
+      { label: done ? '下一步 ▶' : '太棒了！', cls: 'primary', fn: done ? () => this.ending() : null },
+    ]);
+    Voice.say(`燈塔又亮了！現在亮了${n}格。`);
   },
   ending() {
     Save.d.story.ended = true; Save.put();
@@ -2797,7 +2824,7 @@ const Story = {
     if (!Save.kid()) return;
     const lit = this.lit(), left = READY.filter((id) => !lit.includes(id));
     const body = left.length
-      ? `<p>燈塔亮了 <b class="num">${lit.length} / ${READY.length}</b> 格。</p><p>在這些地方第一次拿到 3 顆星，就能再點亮一格：</p><p>${left.map((id) => `${game(id).icon} ${game(id).name}`).join('<br>')}</p>`
+      ? `<p>燈塔亮了 <b class="num">${lit.length} / ${READY.length}</b> 格。</p><p>在這些地方第一次拿到 ${this.needText()}，就能再點亮一格：</p><p>${left.map((id) => `${game(id).icon} ${game(id).name}`).join('<br>')}</p>`
       : '<p>燈塔全亮了！謝謝你。</p><p>等你再長大一點，我們一起出海吧！</p>';
     App.modal(LOLO_ICON, '洛洛', body, [{ label: '好！', cls: 'primary' }]);
     Voice.say(left.length ? `燈塔亮了${lit.length}格，還差${left.length}格喔！` : '燈塔全亮了！謝謝你！');
@@ -2885,13 +2912,14 @@ const App = {
   },
   reward(id, stars) {
     Save.d.shells += stars;
-    if (stars >= 3) Story.light(id);   // 燈塔故事線：回小島時才演出
+    Save.d.story.played = true;
+    if (stars >= Story.need()) Story.light(id);   // 燈塔故事線：回小島時才演出（要幾顆星依年齡）
     const d = Save.d.daily;
     if (!d.done.includes(id)) d.done.push(id);
     Save.put();
     this.refreshTop();
     setTimeout(() => Sound.play('coin'), 500);
-    if (!d.bonus && READY.every((g) => d.done.includes(g))) {
+    if (!d.bonus && dailyMission().every((g) => d.done.includes(g))) {
       d.bonus = true; Save.d.shells += 3; Save.put();
       setTimeout(() => { toast('🎉 今日任務完成！額外送你 3 個貝殼'); Sound.play('sparkle'); this.refreshTop(); }, 1600);
       return stars + 3;
@@ -2902,7 +2930,8 @@ const App = {
   refreshTop() {
     $('shell-n').textContent = Save.d.shells;
     const d = Save.d.daily;
-    $('mission').innerHTML = `<span class="lb">今日任務</span>${READY.map((id) => `<span class="m ${d.done.includes(id) ? 'done' : ''}" title="${game(id).name}">${game(id).icon}</span>`).join('')}<span class="num">${d.done.filter((x) => READY.includes(x)).length}/${READY.length}</span>`;
+    const mission = dailyMission();
+    $('mission').innerHTML = `<span class="lb">今日任務</span>${mission.map((id) => `<span class="m ${d.done.includes(id) ? 'done' : ''}" title="${game(id).name}">${game(id).icon}</span>`).join('')}<span class="num">${d.done.filter((x) => mission.includes(x)).length}/${mission.length}</span>`;
     $('b-sound').textContent = Save.s.sound ? '🔊' : '🔇';
     const k = Save.kid();
     $('kid-chip').hidden = !k;
@@ -3020,7 +3049,7 @@ const Parent = {
     });
     $('p-kid-age').innerHTML = Object.entries(AGES).map(([k, v]) => `<button data-a="${k}" class="${this.newAge === k ? 'on' : ''}">${v}</button>`).join('');
     $('p-kid-age').querySelectorAll('button').forEach((b) => b.onclick = () => { this.newAge = b.dataset.a; this.render(); });
-    $('p-today').innerHTML = `${kid ? esc(kid.name) + ' ' : ''}今天玩了 <b class="num">${mins}</b> 分鐘，完成 <b class="num">${d.daily.done.filter((x) => READY.includes(x)).length}</b> / ${READY.length} 個任務。累積 🐚 <b class="num">${d.shells}</b> 個貝殼。`;
+    $('p-today').innerHTML = `${kid ? esc(kid.name) + ' ' : ''}今天玩了 <b class="num">${mins}</b> 分鐘，完成 <b class="num">${d.daily.done.filter((x) => dailyMission().includes(x)).length}</b> / ${DAILY_N} 個今日任務。累積 🐚 <b class="num">${d.shells}</b> 個貝殼。`;
     $('p-limit').innerHTML = [15, 20, 30, 45, 60, 0].map((m) => `<button data-m="${m}" class="${s.limit === m ? 'on' : ''}">${m ? m + ' 分鐘' : '不限制'}</button>`).join('');
     $('p-limit').querySelectorAll('button').forEach((b) => b.onclick = () => { s.limit = +b.dataset.m; Save.put(); this.render(); });
     $('p-bed').innerHTML = ['20:30', '21:00', '21:30', '22:00', ''].map((t) => `<button data-t="${t}" class="${s.bed === t ? 'on' : ''}">${t || '不設定'}</button>`).join('');
@@ -3245,8 +3274,7 @@ const Who = {
     Voice.say(`嗨，${k.name}！我是${n}，一起去小島玩吧！`, 'buddy.' + k.buddy);
     if (App.isBedtime()) App.bedScreen();
     else if (App.overLimit()) App.restScreen();
-    else if (!Save.d.story.intro) setTimeout(() => { if ($('modal').hidden && $('who').hidden) Story.intro(() => Story.check()); }, 1800);   // 夥伴打完招呼，換洛洛自我介紹
-    else Story.check();   // 換了孩子：燈塔改成這位孩子的進度
+    else Story.check();   // 換了孩子：燈塔改成這位孩子的進度（洛洛的自我介紹等玩完第一局才出現）
   },
 };
 
