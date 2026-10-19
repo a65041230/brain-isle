@@ -13,7 +13,7 @@
 ## 繁體中文版
 
 ### 我們是誰
-腦力小島（Brain Isle）是一個給 5～10 歲孩子玩的 3D 腦力遊戲網頁／App。開發者：`[待填：姓名或公司名稱]`。聯絡信箱：`[待填]`。
+腦力小島（Brain Isle）是一個給 5～10 歲孩子玩的 3D 腦力遊戲網頁／App。開發者：研想科技（負責人：沈慶隆）。聯絡信箱：a65041230@gmail.com。
 
 ### 我們不收集孩子的個人資料
 - 孩子在「孩子資料」裡只會輸入**暱稱**和**年齡層**（5–6 / 7–8 / 9–10 歲），不需要輸入真實姓名、生日、照片、就讀學校或任何可識別真實身分的資訊。
@@ -45,14 +45,14 @@
 若本 App 的功能或資料處理方式有變動，會更新本頁並標註日期。目前版本日期：2026-10-18。
 
 ### 聯絡我們
-若有任何隱私相關問題，請聯絡：`[待填：Email]`
+若有任何隱私相關問題，請聯絡：a65041230@gmail.com
 
 ---
 
 ## English Version
 
 ### Who we are
-Brain Isle is a 3D brain-training web/app game designed for children aged 5–10. Developer: `[TBD: name or company]`. Contact email: `[TBD]`.
+Brain Isle is a 3D brain-training web/app game designed for children aged 5–10. Developer: 研想科技 (contact person: 沈慶隆; official English name TBD). Contact email: a65041230@gmail.com.
 
 ### We do not collect children's personal data
 - The only information entered for a child profile is a **nickname** and an **age band** (5–6 / 7–8 / 9–10). No real name, birthdate, photo, school, or other identifying information is requested.
@@ -84,4 +84,4 @@ Brain Isle is a 3D brain-training web/app game designed for children aged 5–10
 Any change to the app's features or data handling will be reflected here with an updated date. Current version date: 2026-10-18.
 
 ### Contact us
-For privacy questions, contact: `[TBD: email]`
+For privacy questions, contact: a65041230@gmail.com

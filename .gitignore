@@ -6,3 +6,6 @@ Thumbs.db
 # tools/build_app.py 的產出：下載自 cdnjs/jsdelivr/Google Fonts 的 vendor 檔案＋離線版網頁，
 # 可重新執行該腳本重建，不需要進版本控制（含可能上百個字型檔，體積較大）。
 app/www/
+
+# 挑選配音時的試聽樣本（遊戲用不到；正式配音在 voice-samples/brain-isle-v1/）
+voice-samples/*.mp3

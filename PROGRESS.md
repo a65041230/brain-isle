@@ -192,3 +192,4 @@
   - 任務 22：`tools/check.py`（語法、紅線、SDK、外部網址白名單、全域 [hidden] 規則）、`tools/release.py`（檢查 → 建置 → 檢查離線版 → 部署 → curl 比對線上內容，任何一步失敗就停）。用故意寫錯的輸入確認每一項檢查都會 FAIL。另外在 CSS 最前面加 `[hidden] { display: none !important; }`，從根本解決任務 12、13、TRIAL_OPEN 三次踩到的「display 規則蓋過 hidden」問題。
   - 任務 23：Vercel 版的 Noto Sans TC 改用 Google Fonts `text=` 只下載程式用到的 875 個字（每批 400 字，超過約 7KB 網址 Google 會忽略 text=，實測過）。字型從 111 檔約 4.7MB → 9 檔 319KB；首頁實測字型傳輸 956KB／17 個請求 → 321KB／8 個請求，而且之後換畫面不用再下載。暱稱用到沒收錄的字會改用系統字型。Artifact 版仍用 Google Fonts 原本的分段載入，不受影響。
   - 任務 24：家長專區、導覽、密碼、選人四種面板打開時，主迴圈不更新也不繪製（背後畫面停在最後一格）；改視窗大小時補畫一格避免空白。瀏覽器窗格在背景時 rAF 不跑，改成手動呼叫 `frame()` 30 次驗證：面板開著 0 次繪製、關掉 30 次、一般結果彈窗照常 30 次；截圖確認面板背後小島正常顯示。
+- 2026-10-19：使用者提供上架資訊：開發者＝研想科技（負責人：沈慶隆），聯絡信箱 a65041230@gmail.com，已填入 `docs/privacy-policy.md`、`docs/store-listing.md`、`docs/subscription-terms.md`（英文公司名稱未定，標 TBD）。定價、支援網址仍待填：定價等使用者確認建議方案後再寫入。`voice-samples/*.mp3`（挑聲音的試聽樣本）加進 `.gitignore`。配音商業授權使用者決定先擱置。

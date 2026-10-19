@@ -106,4 +106,4 @@ Built with parents in mind:
 ## 支援資訊
 - 支援網址（Support URL）：`[待填]`
 - 行銷網址（Marketing URL，選填）：`[待填]`
-- 聯絡信箱：`[待填]`
+- 聯絡信箱：a65041230@gmail.com

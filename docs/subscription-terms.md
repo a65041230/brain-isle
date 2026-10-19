@@ -37,14 +37,14 @@ Plus 訂閱解鎖：
 
 本 App 開放購買時，購買畫面必須清楚顯示類似下列文字（繁中，待法務確認用語）：
 
-> 「本服務屬於一經開通即可使用之數位內容／線上服務，依消費者保護法通訊交易解除權合理例外情事，**您同意後將不適用七天猶豫期**。若您對此有疑慮，請於付款前先聯絡我們：`[待填：Email]`。」
+> 「本服務屬於一經開通即可使用之數位內容／線上服務，依消費者保護法通訊交易解除權合理例外情事，**您同意後將不適用七天猶豫期**。若您對此有疑慮，請於付款前先聯絡我們：a65041230@gmail.com。」
 
 - 若日後法規或主管機關見解有變動，需重新檢視本段文字，不可直接沿用。
 - 本段為草稿方向，**不是法律意見**，正式上架前請洽詢熟悉台灣消費者保護法與數位內容例外規定的法律專業人士確認最終用語。
 
 ### 5. 退款請求
 - 所有金流由 App Store／Google Play 代收代付，退款申請請直接向對應平台提出（Apple：reportaproblem.apple.com；Google：Google Play 訂單記錄申請退款）。
-- 本 App 開發者無法直接代為退款，但可協助使用者了解流程：`[待填：支援信箱]`。
+- 本 App 開發者無法直接代為退款，但可協助使用者了解流程：a65041230@gmail.com。
 
 ### 6. 兒童與購買
 - 購買、訂閱管理只會出現在家長 PIN 之後；孩子在一般遊玩畫面完全看不到價格、訂閱按鈕或任何購買相關文字。
@@ -79,14 +79,14 @@ Under Taiwan's Consumer Protection Act, online (distance) purchases generally ca
 
 When purchases are enabled, the purchase screen must clearly display wording along these lines (subject to legal review):
 
-> "This service is digital content/an online service that becomes usable once activated. Per the exception to the Consumer Protection Act's distance-transaction withdrawal right, **by agreeing you waive the 7-day cooling-off period**. If you have concerns, please contact us before paying: `[TBD: email]`."
+> "This service is digital content/an online service that becomes usable once activated. Per the exception to the Consumer Protection Act's distance-transaction withdrawal right, **by agreeing you waive the 7-day cooling-off period**. If you have concerns, please contact us before paying: a65041230@gmail.com."
 
 - This wording must be re-reviewed if the relevant law or regulator guidance changes.
 - This section is a drafting direction, **not legal advice** — have a professional familiar with Taiwan's Consumer Protection Act and its digital-content exceptions confirm the final wording before launch.
 
 ### 5. Refund requests
 - All payments are processed by the App Store / Google Play; refund requests go directly to that platform (Apple: reportaproblem.apple.com; Google: via order history in Google Play).
-- The developer cannot issue refunds directly but can help users understand the process: `[TBD: support email]`.
+- The developer cannot issue refunds directly but can help users understand the process: a65041230@gmail.com.
 
 ### 6. Children and purchases
 - Purchases and subscription management only ever appear behind the parent PIN; children never see prices, subscribe buttons, or any purchase-related text during normal play.
