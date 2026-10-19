@@ -62,6 +62,10 @@ button:focus-visible { outline: 3px solid var(--plus); outline-offset: 3px; }
 .bubble .b-sub { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .bubble.soon { opacity: 0.72; }
 .bubble.today { box-shadow: 0 5px 0 rgba(29, 43, 68, 0.22), 0 0 0 4px var(--sun); }
+.bubble.lolo { min-width: 0; padding: 6px 10px 7px; background: #eaf7e2; }
+.bubble.lolo::after { border-top-color: #eaf7e2; }
+.bubble.lolo .b-ic { font-size: 30px; }
+@media (max-width: 560px) { .bubble.lolo .b-name { display: none; } .bubble.lolo .b-ic { font-size: 26px; } }
 .badge { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #fff; background: var(--leaf); }
 .badge.plus { background: var(--plus); }
 .badge.soon { background: #9aa6b8; }
@@ -621,6 +625,14 @@ const SAM_ICON = '<svg class="emo" viewBox="0 0 64 64" width="1em" height="1em" 
   + '<path d="M29 46.4 Q32 53 35 46.4 Z" fill="#ff8fa3"/><path d="M26 43.5 Q32 50 38 43.5" fill="none" stroke="#2b2222" stroke-width="2" stroke-linecap="round"/></svg>';
 const BUDDIES = { cat: ['🐱', '貓咪'], fox: ['🦊', '狐狸'], sam: [SAM_ICON, '薩摩耶'], turtle: ['🐢', '海龜'] };   // [0] 是 HTML，要用 innerHTML 顯示
 document.querySelector('#pads .pad-3').innerHTML = SAM_ICON;   // 記憶小島的薩摩耶按鈕
+// 小島的主角：老海龜「洛洛」。名字來自洛書（傳說大禹治水時，烏龜背上有九宮格圖案），龜殼上是 3×3 點點花紋。
+// 從上面看的樣子：頭在上、龜殼中間九個點、白眉毛
+const LOLO_ICON = '<svg class="emo" viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true">'
+  + '<g fill="#8fc96c"><ellipse cx="13" cy="27" rx="6" ry="4.5"/><ellipse cx="51" cy="27" rx="6" ry="4.5"/><ellipse cx="14" cy="50" rx="6" ry="4.5"/><ellipse cx="50" cy="50" rx="6" ry="4.5"/></g>'
+  + '<circle cx="32" cy="12" r="9" fill="#9ccf78"/><circle cx="28.5" cy="11" r="1.6" fill="#1a1412"/><circle cx="35.5" cy="11" r="1.6" fill="#1a1412"/>'
+  + '<path d="M25.5 7.5 L30 8.5 M38.5 7.5 L34 8.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
+  + '<ellipse cx="32" cy="38" rx="22" ry="19" fill="#3f7a3a"/><ellipse cx="32" cy="38" rx="17.5" ry="15" fill="#5e9c45"/>'
+  + '<g fill="#fff0b8">' + [22, 32, 42].flatMap((x) => [29, 38, 47].map((y) => `<circle cx="${x}" cy="${y}" r="2.8"/>`)).join('') + '</g></svg>';
 const KID_PROG = (age = '7-8') => ({
   shells: 0,
   code: { stars: {} },                                      // 每關最好的星星數
@@ -632,6 +644,7 @@ const KID_PROG = (age = '7-8') => ({
   scale: { best: 0, rounds: 0 },                            // 最好的星星、玩了幾局
   island: { owned: [] },                                    // 用貝殼買的裝飾
   tutorials: {},                                            // 哪些遊戲已經看過新手示範
+  story: { intro: false, lit: [], shown: 0, ended: false },  // 燈塔故事線：聽過洛洛開場、哪些遊戲拿過 3 星（點亮）、已經播過幾格、結尾播過沒
   daily: { date: '', done: [], seconds: 0, bonus: false },
 });
 const ROOT_DEFAULTS = () => ({
@@ -1083,13 +1096,48 @@ function makeBoat() {
   mesh(new THREE.PlaneGeometry(0.22, 0.12), mat('#ff5a5a', { side: THREE.DoubleSide }), 0.16, 1.5, 0, g);
   return g;
 }
-function makeLighthouse() {
+// story：小島上那座燈塔要多 7 扇窗（每個遊戲一扇）和全亮時旋轉的光束；程式船長棋盤上的小燈塔不用
+function makeLighthouse(story = false) {
   const g = new THREE.Group(), h = 0.42;
   for (let k = 0; k < 5; k++) mesh(new THREE.CylinderGeometry(0.36 - (k + 1) * 0.03, 0.36 - k * 0.03, h, 10), mat(k % 2 ? '#ffffff' : '#ff5a5a'), 0, h * k + h / 2, 0, g);
   mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 12), mat('#3a3a4a'), 0, 5 * h + 0.03, 0, g);
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.3, 10), new THREE.MeshBasicMaterial({ color: '#fff0a0' })); lamp.position.y = 5 * h + 0.21; g.add(lamp);
   mesh(new THREE.ConeGeometry(0.28, 0.3, 10), mat('#d03030'), 0, 5 * h + 0.51, 0, g);
+  if (story) {
+    // 窗戶左右交錯往上排，大致朝向小島的鏡頭（face 是從燈塔看鏡頭的方向）
+    const face = 0.34, windows = [];
+    for (let i = 0; i < 7; i++) {
+      const y = 0.22 + i * 0.27, r = 0.372 - 0.15 * (y / (5 * h)), a = face + (i % 2 ? 0.5 : -0.5);
+      const w = new THREE.Mesh(boxGeo(0.13, 0.15, 0.035), new THREE.MeshStandardMaterial({ color: '#38475a', emissive: '#ffa51f', emissiveIntensity: 0, flatShading: true }));
+      w.position.set(Math.sin(a) * r, y, Math.cos(a) * r); w.rotation.y = a; g.add(w); windows.push(w);
+    }
+    // 光束：頂點在燈上、往外照的半透明圓錐，用 pivot 轉圈
+    const beamGeo = new THREE.ConeGeometry(0.55, 3.4, 16, 1, true); beamGeo.translate(0, -1.7, 0);
+    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+    beam.rotation.z = Math.PI / 2;
+    const pivot = new THREE.Group(); pivot.position.y = lamp.position.y; pivot.add(beam); pivot.visible = false; g.add(pivot);
+    g.userData = { lamp, windows, beam: pivot };
+  }
   return g;
+}
+const LOLO_AT = [0.6, 3.9];   // 洛洛在小島上的位置（前面草地，不擋遊戲地點和裝飾空地）
+// 洛洛：比夥伴海龜大一號的老海龜，龜殼上 3×3 點點（洛書）、白眉毛、白鬍子
+function makeLolo() {
+  const root = new THREE.Group(), inner = new THREE.Group(); root.add(inner);
+  const box = (w, h, d, col, x, y, z, parent = inner) => mesh(boxGeo(w, h, d), mat(col), x, y, z, parent);
+  box(0.4, 0.14, 0.34, '#3f7a3a', 0, 0.16, 0);
+  box(0.31, 0.07, 0.27, '#5e9c45', 0, 0.265, 0);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) box(0.045, 0.02, 0.045, '#fff0b8', i * 0.085, 0.31, j * 0.075);
+  const head = new THREE.Group(); head.position.set(0.26, 0.19, 0); inner.add(head);
+  box(0.14, 0.12, 0.13, '#9ccf78', 0, 0, 0, head);
+  for (const s of [-1, 1]) {
+    box(0.025, 0.035, 0.025, '#1a1412', 0.071, 0.015, s * 0.035, head);
+    box(0.02, 0.015, 0.045, '#ffffff', 0.07, 0.05, s * 0.037, head);
+  }
+  box(0.035, 0.05, 0.06, '#ffffff', 0.07, -0.075, 0, head);
+  const legs = [];
+  for (const [lx, lz] of [[0.14, -0.15], [0.14, 0.15], [-0.14, -0.15], [-0.14, 0.15]]) { const piv = new THREE.Group(); piv.position.set(lx, 0.1, lz); inner.add(piv); box(0.085, 0.1, 0.085, '#8fc96c', 0, -0.05, 0, piv); legs.push(piv); }
+  return { root, inner, head, legs, tail: new THREE.Group() };
 }
 function makeTree(seed, s = 0.21) {
   const r = mulberry32(seed), cubes = [], leaf = ['#4a9c3a', '#62bb46', '#8fdc5a', '#3f8a32', '#55aa3e'];
@@ -1247,7 +1295,8 @@ const Hub = {
     this.chimney = new THREE.Vector3(fx + 0.5, fy + 1.65, fz - 0.25);
     this.anchors.pattern = new THREE.Vector3(fx, fy + 1.9, fz);
     // 燈塔（影子偵探）
-    const [lx, lz] = at('shadow'), lh = makeLighthouse(); lh.position.set(lx, this.topAt(lx, lz), lz); S.add(lh);
+    const [lx, lz] = at('shadow'), lh = makeLighthouse(true); lh.position.set(lx, this.topAt(lx, lz), lz); S.add(lh);
+    this.lighthouse = lh.userData;
     this.anchors.shadow = new THREE.Vector3(lx, this.topAt(lx, lz) + 3.2, lz);
     // 木工坊（方塊建築師）
     const [wx, wz] = at('build'), wy = this.topAt(wx, wz);
@@ -1270,7 +1319,7 @@ const Hub = {
     const rnd = mulberry32(9);
     for (let n = 0, made = 0; n < 400 && made < 16; n++) {
       const x = (rnd() - 0.5) * 12, z = (rnd() - 0.5) * 8;
-      if (this.lvAt(x, z) < 2 || GAMES.some((g) => Math.hypot(g.at[0] - x, g.at[1] - z) < 1.6) || DECOR.some((d) => d.at && Math.hypot(d.at[0] - x, d.at[1] - z) < 1.0)) continue;
+      if (this.lvAt(x, z) < 2 || GAMES.some((g) => Math.hypot(g.at[0] - x, g.at[1] - z) < 1.6) || DECOR.some((d) => d.at && Math.hypot(d.at[0] - x, d.at[1] - z) < 1.0) || Math.hypot(LOLO_AT[0] - x, LOLO_AT[1] - z) < 1.2) continue;
       const t = makeTree(n + 1); t.position.set(x, this.topAt(x, z), z); S.add(t); made++;
     }
     // 雲
@@ -1287,6 +1336,12 @@ const Hub = {
       const p = { kind, m, x: px + (i - 1.5) * 1.1, z: pz + 1.6, tx: 0, tz: 0, a: rand(TAU), state: 'idle', timer: rand(1, 3) };
       this.pets.push(p);
     });
+    // 洛洛坐在小島前面，面向鏡頭
+    this.lolo = makeLolo(); this.lolo.root.scale.setScalar(2.4);
+    this.lolo.root.position.set(LOLO_AT[0], this.topAt(LOLO_AT[0], LOLO_AT[1]), LOLO_AT[1]);
+    this.loloFace = -Math.atan2(15 - LOLO_AT[1], 1.5 - LOLO_AT[0]); this.lolo.root.rotation.y = this.loloFace;
+    S.add(this.lolo.root);
+    this.anchors.lolo = new THREE.Vector3(LOLO_AT[0], this.topAt(LOLO_AT[0], LOLO_AT[1]) + 0.85, LOLO_AT[1]);
     // 小島上的地點泡泡
     for (const g of GAMES) {
       const b = document.createElement('button');
@@ -1295,8 +1350,21 @@ const Hub = {
       $('bubbles').appendChild(b);
       g.bubble = b;
     }
+    this.loloBubble = document.createElement('button');
+    this.loloBubble.className = 'bubble lolo';
+    this.loloBubble.addEventListener('click', () => { Sound.play('click'); Story.talk(); });
+    $('bubbles').appendChild(this.loloBubble);
   },
-  walkable(x, z) { const lv = this.lvAt(x, z); return lv >= 1 && lv <= 2 && !GAMES.some((g) => g.id !== 'memory' && Math.hypot(g.at[0] - x, g.at[1] - z) < 1.0); },
+  walkable(x, z) { const lv = this.lvAt(x, z); return lv >= 1 && lv <= 2 && !GAMES.some((g) => g.id !== 'memory' && Math.hypot(g.at[0] - x, g.at[1] - z) < 1.0) && Math.hypot(LOLO_AT[0] - x, LOLO_AT[1] - z) > 0.9; },
+  // 燈塔亮幾格：窗戶依序亮起、燈越來越亮，7 格全亮才有旋轉光束
+  refreshLighthouse(n) {
+    const L = this.lighthouse, total = READY.length;
+    L.windows.forEach((w, i) => { const on = i < n; w.material.color.set(on ? '#ffb52e' : '#38475a'); w.material.emissiveIntensity = on ? 1 : 0; });
+    L.lamp.material.color.set('#5a5c66').lerp(new THREE.Color('#fff0a0'), Math.min(1, n / total));
+    L.beam.visible = n >= total;
+    this.loloBubble.innerHTML = `<span class="b-ic">${LOLO_ICON}</span><span class="b-name">洛洛</span><span class="b-sub"><span class="num">🗼 ${n}/${total}</span></span>`;
+    this.loloBubble.setAttribute('aria-label', `洛洛，燈塔亮了 ${n} 格，共 ${total} 格`);
+  },
   // 依目前孩子擁有的裝飾，重新擺放（只有內容改變時才重建）
   refreshDecor() {
     const owned = (Save.d.island && Save.d.island.owned) || [], kid = Save.kid(), sig = owned.join(',') + '|' + (kid ? kid.buddy : '');
@@ -1334,6 +1402,7 @@ const Hub = {
   enter() {
     this.refreshBubbles();
     this.refreshDecor();
+    Story.check();
     $('b-build').hidden = false;
     $('bubbles').hidden = false;
     controls.enabled = true;
@@ -1368,15 +1437,23 @@ const Hub = {
       const s = this.smoke[i]; s.t += dt; s.m.position.y += dt * 0.5; s.m.position.x += dt * 0.15; s.m.scale.setScalar(1 + s.t * 0.6); s.m.rotation.y += dt;
       if (s.t > 3) { this.scene.remove(s.m); this.smoke.splice(i, 1); }
     }
+    // 洛洛：慢慢點頭；燈塔全亮的結尾會轉身望向大海幾秒
+    const L = this.lolo;
+    L.head.rotation.z = Math.sin(t * 1.4) * 0.08;
+    this.loloLook = Math.max(0, (this.loloLook || 0) - dt);
+    const want = this.loloLook > 0 ? this.loloFace + Math.PI * 0.8 : this.loloFace;
+    L.root.rotation.y += (want - L.root.rotation.y) * Math.min(1, dt * 2);
+    if (this.lighthouse.beam.visible && !Save.s.reduceMotion) this.lighthouse.beam.rotation.y += dt * 0.8;
     // 泡泡跟著 3D 位置走
-    for (const g of GAMES) {
-      const v = this.anchors[g.id].clone().project(camera);
-      const show = v.z < 1;
-      g.bubble.style.display = show ? '' : 'none';
-      const half = (g.bubble.offsetWidth || 100) / 2 + 8;   // 泡泡不要跑出螢幕邊緣
-      g.bubble.style.left = clamp(((v.x + 1) / 2) * innerWidth, half, innerWidth - half) + 'px';
-      g.bubble.style.top = Math.max(150, ((1 - v.y) / 2) * innerHeight) + 'px';
-    }
+    const place = (b, anchor) => {
+      const v = anchor.clone().project(camera);
+      b.style.display = v.z < 1 ? '' : 'none';
+      const half = (b.offsetWidth || 100) / 2 + 8;   // 泡泡不要跑出螢幕邊緣
+      b.style.left = clamp(((v.x + 1) / 2) * innerWidth, half, innerWidth - half) + 'px';
+      b.style.top = Math.max(150, ((1 - v.y) / 2) * innerHeight) + 'px';
+    };
+    for (const g of GAMES) place(g.bubble, this.anchors[g.id]);
+    place(this.loloBubble, this.anchors.lolo);
   },
 };
 
@@ -2670,6 +2747,63 @@ const ScaleGame = {
 // ───────────── App：切換場景、獎勵、每日任務、家長專區 ─────────────
 const SCENES = { hub: Hub, code: Code, memory: Memory, pattern: Pattern, gonogo: GoNoGo, shadow: Shadow, build: BlockGame, scale: ScaleGame };
 const READY = GAMES.filter((g) => g.ready).map((g) => g.id);
+// ───────────── 洛洛與燈塔故事線 ─────────────
+// 小島的燈塔不亮了：每個遊戲第一次拿到 3 顆星就點亮一格（story.lit），7 格全亮播放結尾、預告出海。
+// 點亮當下孩子還在結算畫面，所以回到小島時才演出（story.shown 記到已經演過幾格）。
+const Story = {
+  lit() { return Save.d.story.lit.filter((id) => READY.includes(id)); },
+  light(id) { const s = Save.d.story; if (!s.lit.includes(id)) { s.lit.push(id); Save.put(); } },
+  // 第一次見面（每位孩子一次）：自我介紹＋說明燈塔
+  intro(after) {
+    const pages = [
+      ['我是洛洛！', '<p>我是住在這座島上很久很久的老海龜。</p><p>傳說大禹治水的時候，有一隻烏龜背上帶著九宮格的圖案，那是我的老祖先，所以我的殼上也有九個點點！</p><p><small>島上的小海龜是我的孫子喔。</small></p>'],
+      ['燈塔不亮了……', `<p>小島的燈塔需要大家的腦力才會亮。</p><p>每個遊戲<b>第一次拿到 3 顆星</b>，燈塔就會亮一格。</p><p>${READY.length} 格全亮，就能照亮整片大海！</p>`],
+    ];
+    let i = 0;
+    const show = () => {
+      const [title, html] = pages[i], last = i === pages.length - 1;
+      App.modal(LOLO_ICON, title, html, [{ label: last ? '我來點亮它！' : '下一步 ▶', cls: 'primary', fn: () => { if (last) { Save.d.story.intro = true; Save.put(); after && after(); } else { i++; show(); } } }]);
+      Voice.say(title + html.replace(/<[^>]+>/g, ''));
+    };
+    show();
+  },
+  // 回到小島時：有新點亮的格子就演出，全亮再接結尾
+  check() {
+    if (!Save.kid()) { Hub.refreshLighthouse(0); return; }
+    const s = Save.d.story, n = this.lit().length;
+    Hub.refreshLighthouse(Math.min(s.shown, n));
+    if (!s.intro || n <= s.shown) return;
+    setTimeout(() => {
+      if (!App.started || App.mode !== 'hub' || !$('modal').hidden || sceneStill()) return;   // 孩子已經去玩別的、或有其他畫面開著，下次回小島再演
+      const fresh = this.lit().slice(s.shown);
+      s.shown = n; Save.put();
+      Hub.refreshLighthouse(n);
+      Sound.play('sparkle');
+      const done = n >= READY.length && !s.ended;
+      App.modal(LOLO_ICON, '燈塔亮了！', `<p>你在${fresh.map((id) => `「${game(id).name}」`).join('、')}拿到 3 顆星，燈塔又亮了！</p><p class="num" style="font-size:26px">🗼 ${n} / ${READY.length}</p>`, [
+        { label: done ? '下一步 ▶' : '太棒了！', cls: 'primary', fn: done ? () => this.ending() : null },
+      ]);
+      Voice.say(`燈塔又亮了！現在亮了${n}格。`);
+    }, 700);
+  },
+  ending() {
+    Save.d.story.ended = true; Save.put();
+    Hub.loloLook = 8;   // 洛洛轉身望向大海
+    App.modal(LOLO_ICON, '燈塔全亮了！', '<p>謝謝你！燈塔照亮了整片大海。</p><p>你看，海的那一邊，好像還有更多島嶼和謎題……</p><p>等你再長大一點，我們一起出海吧！</p>', [{ label: '一起出海！⛵', cls: 'primary' }]);
+    Voice.say('謝謝你！燈塔照亮了整片大海。等你再長大一點，我們一起出海吧！');
+  },
+  // 點洛洛的泡泡：說燈塔進度和還差哪些遊戲
+  talk() {
+    if (!Save.kid()) return;
+    const lit = this.lit(), left = READY.filter((id) => !lit.includes(id));
+    const body = left.length
+      ? `<p>燈塔亮了 <b class="num">${lit.length} / ${READY.length}</b> 格。</p><p>在這些地方第一次拿到 3 顆星，就能再點亮一格：</p><p>${left.map((id) => `${game(id).icon} ${game(id).name}`).join('<br>')}</p>`
+      : '<p>燈塔全亮了！謝謝你。</p><p>等你再長大一點，我們一起出海吧！</p>';
+    App.modal(LOLO_ICON, '洛洛', body, [{ label: '好！', cls: 'primary' }]);
+    Voice.say(left.length ? `燈塔亮了${lit.length}格，還差${left.length}格喔！` : '燈塔全亮了！謝謝你！');
+  },
+};
+
 const App = {
   mode: 'hub', started: false,
   go(mode) {
@@ -2704,7 +2838,7 @@ const App = {
     const show = () => {
       const last = i === steps.length - 1;
       Voice.say(steps[i]);
-      this.modal(g.icon, `${g.name}怎麼玩？`, `<p>${steps[i]}</p><p class="hint">第 ${i + 1} / ${steps.length} 步</p>`, [
+      this.modal(LOLO_ICON, `洛洛教你玩${g.name}`, `<p>${steps[i]}</p><p class="hint">${g.icon} 第 ${i + 1} / ${steps.length} 步</p>`, [
         { label: last ? '知道了，開始玩！' : '下一步 ▶', cls: 'primary', fn: () => { if (last) { Save.d.tutorials[id] = true; Save.put(); after(); } else { i++; show(); } } },
       ]);
     };
@@ -2751,6 +2885,7 @@ const App = {
   },
   reward(id, stars) {
     Save.d.shells += stars;
+    if (stars >= 3) Story.light(id);   // 燈塔故事線：回小島時才演出
     const d = Save.d.daily;
     if (!d.done.includes(id)) d.done.push(id);
     Save.put();
@@ -2775,7 +2910,8 @@ const App = {
     if (this.mode === 'hub') { Hub.refreshBubbles(); Hub.refreshDecor(); }
   },
   modal(icon, title, html, actions) {
-    $('m-icon').textContent = icon; $('m-title').textContent = title; $('m-body').innerHTML = html;
+    // icon 可以是 emoji，或程式內建的 SVG 圖示（例如 LOLO_ICON），不放使用者輸入
+    $('m-icon')[icon.startsWith('<svg') ? 'innerHTML' : 'textContent'] = icon; $('m-title').textContent = title; $('m-body').innerHTML = html;
     const box = $('m-actions'); box.innerHTML = '';
     for (const a of actions) {
       const b = document.createElement('button');
@@ -3109,6 +3245,8 @@ const Who = {
     Voice.say(`嗨，${k.name}！我是${n}，一起去小島玩吧！`, 'buddy.' + k.buddy);
     if (App.isBedtime()) App.bedScreen();
     else if (App.overLimit()) App.restScreen();
+    else if (!Save.d.story.intro) setTimeout(() => { if ($('modal').hidden && $('who').hidden) Story.intro(() => Story.check()); }, 1800);   // 夥伴打完招呼，換洛洛自我介紹
+    else Story.check();   // 換了孩子：燈塔改成這位孩子的進度
   },
 };
 
