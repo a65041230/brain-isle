@@ -20,6 +20,8 @@
   --f-num: "Fredoka", "Noto Sans TC", system-ui, sans-serif;
   color-scheme: light;
 }
+/* 有 hidden 屬性就一定藏起來：不然 .choices{display:flex} 這類規則會蓋過 hidden（之前踩過好幾次）*/
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body { margin: 0; overflow: hidden; background: var(--sky); color: var(--ink); font-family: var(--f-body); touch-action: none; user-select: none; -webkit-user-select: none; }
 #gl { position: fixed; left: 0; top: 0; display: block; }
